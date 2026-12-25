@@ -1,5 +1,5 @@
 import { durations } from '@paisaroll/design-tokens';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Animated } from 'react-native';
 
@@ -73,5 +73,38 @@ describe('AnimatedList', () => {
     await view.rerender(themed(list(['a', 'b'])));
     expect(runs()).toEqual([[1, durations.short]]);
     expect(shown()).toEqual(['a', 'b']);
+  });
+
+  it('says when it is near its end, and shows the footer below its rows', async () => {
+    const onNearEnd = jest.fn();
+    await renderThemed(
+      <AnimatedList
+        items={['a', 'b']}
+        keyOf={(x) => x}
+        renderItem={(x) => <Text>{x}</Text>}
+        listKey="all"
+        header={<Text>Top</Text>}
+        footer={<Text>More</Text>}
+        onNearEnd={onNearEnd}
+      />,
+    );
+    expect(screen.getAllByText(/^(Top|a|b|More)$/).map((n) => n.props.children)).toEqual([
+      'Top',
+      'a',
+      'b',
+      'More',
+    ]);
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(screen.getByText('Top'), {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 400, height: 4000 },
+          layoutMeasurement: { width: 400, height: 800 },
+        },
+      });
+    await scrollTo(2400);
+    expect(onNearEnd).not.toHaveBeenCalled();
+    await scrollTo(2401);
+    expect(onNearEnd).toHaveBeenCalledTimes(1);
   });
 });

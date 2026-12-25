@@ -15,6 +15,7 @@ import {
 import { Animated, FlatList, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useMotionValue } from './useMotionValue';
+import { useNearEnd } from './useNearEnd';
 
 export interface AnimatedRowsProps {
   /** Rows with keys. */
@@ -85,6 +86,8 @@ export interface AnimatedListProps<T> {
   header: ReactElement;
   /** Scrolls with the rows, below them. */
   footer?: ReactElement;
+  /** As on `Screen`, for lists that page. */
+  onNearEnd?: () => void;
   /** The rows fade in over `short` when this turns false, as `Loaded` does with its content. */
   loading?: boolean;
   gap?: number;
@@ -92,9 +95,11 @@ export interface AnimatedListProps<T> {
   testID?: string;
 }
 
-/** FlatList hands its props to the native scroller, so it gets a component, not the header itself. */
+/** FlatList hands its props to the native scroller, so it gets components, not the elements themselves. */
 const Header = createContext<ReactElement | null>(null);
 const ListHeader = () => useContext(Header);
+const Footer = createContext<ReactElement | null>(null);
+const ListFooter = () => useContext(Footer);
 
 /**
  * The same rows for a list of any length: a scroller of its own that only mounts those near the
@@ -107,6 +112,7 @@ export function AnimatedList<T>({
   listKey,
   header,
   footer,
+  onNearEnd,
   loading = false,
   gap = 0,
   contentContainerStyle,
@@ -129,34 +135,38 @@ export function AnimatedList<T>({
   const change = (key: string, to: (row: Row<T>) => Row<T>[]) =>
     setState((s) => ({ ...s, rows: s.rows.flatMap((r) => (r.key === key ? to(r) : [r])) }));
   const shown = useMotionValue(loading ? 0 : 1, { duration: 'short', easing: 'standard' });
+  const nearEnd = useNearEnd(onNearEnd);
   return (
     <Header value={header}>
-      <FlatList
-        data={state.rows}
-        keyExtractor={(row) => row.key}
-        ListHeaderComponent={ListHeader}
-        ListFooterComponent={footer}
-        renderItem={({ item: row }) => (
-          <RowSlot
-            row={row}
-            gap={gap}
-            onGone={() => change(row.key, (r) => (r.leaving ? [] : [r]))}
-            // It may be scrolled away and mounted again: it only expands in once.
-            onOpen={() => change(row.key, (r) => [{ ...r, entering: false }])}
-          >
-            <Animated.View style={{ opacity: shown }}>{renderItem(row.item)}</Animated.View>
-          </RowSlot>
-        )}
-        // About a screen of rows first, then up to three screens above and below.
-        initialNumToRender={12}
-        windowSize={7}
-        contentContainerStyle={contentContainerStyle}
-        // As in Screen.
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        testID={testID}
-      />
+      <Footer value={footer ?? null}>
+        <FlatList
+          {...nearEnd}
+          data={state.rows}
+          keyExtractor={(row) => row.key}
+          ListHeaderComponent={ListHeader}
+          ListFooterComponent={footer && ListFooter}
+          renderItem={({ item: row }) => (
+            <RowSlot
+              row={row}
+              gap={gap}
+              onGone={() => change(row.key, (r) => (r.leaving ? [] : [r]))}
+              // It may be scrolled away and mounted again: it only expands in once.
+              onOpen={() => change(row.key, (r) => [{ ...r, entering: false }])}
+            >
+              <Animated.View style={{ opacity: shown }}>{renderItem(row.item)}</Animated.View>
+            </RowSlot>
+          )}
+          // About a screen of rows first, then up to three screens above and below.
+          initialNumToRender={12}
+          windowSize={7}
+          contentContainerStyle={contentContainerStyle}
+          // As in Screen.
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          testID={testID}
+        />
+      </Footer>
     </Header>
   );
 }

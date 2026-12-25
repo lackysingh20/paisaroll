@@ -37,7 +37,7 @@ let session = 0;
  * Says later whether the session is still the one that asked. Outside the hook on purpose: the React
  * Compiler takes a module variable read in a hook as constant, and the check would always pass.
  */
-function sessionCheck(): () => boolean {
+export function sessionCheck(): () => boolean {
   const mine = session;
   return () => mine === session;
 }

@@ -1,11 +1,12 @@
 /** Goals from the server (`/goals`), with the list kept as the `goals` snapshot for offline reads. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { unwrap } from '@/core/api';
+import { unwrap, type ApiClient } from '@/core/api';
 import { useOutbox, type Outbox, type QueuedDeposit } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { NETWORK_ERROR, type ErrorShown } from '@/core/telemetry/screens';
 import { useLiveOutbox } from '@/features/spends/data/hooks';
+import { everyPage, usePages, type MoreState, type Page } from '@/features/spends/data/pages';
 import {
   loadFailure,
   useRemote,
@@ -16,9 +17,15 @@ import {
 
 import type { Goal, GoalDeposit } from '../model/goals';
 
-export function useGoals() {
-  const outbox = useOutbox();
-  const cache = useMemo<RemoteCache<Goal[]> | undefined>(
+const goalsPage = (api: ApiClient, cursor?: string): Promise<Page<Goal>> =>
+  unwrap(api.GET('/goals', { params: { query: { cursor } } })).then((r) => ({
+    rows: r.goals,
+    nextCursor: r.nextCursor,
+  }));
+const goalId = (goal: Goal) => goal.id;
+
+function useGoalsCache(outbox: Outbox | null) {
+  return useMemo<RemoteCache<Goal[]> | undefined>(
     () =>
       outbox
         ? {
@@ -28,7 +35,13 @@ export function useGoals() {
         : undefined,
     [outbox],
   );
-  const remote = useRemote('goals', (api) => unwrap(api.GET('/goals')).then((r) => r.goals), cache);
+}
+
+/** Every goal, for what needs all of them: one by its id, or whether there are any. */
+export function useGoals() {
+  const outbox = useOutbox();
+  const cache = useGoalsCache(outbox);
+  const remote = useRemote('goals', (api) => everyPage((cursor) => goalsPage(api, cursor)), cache);
   const { set } = remote;
   // The sync saves the goal it gets back, so its new amount shows as the pending line goes.
   useDepositSynced(
@@ -39,6 +52,23 @@ export function useGoals() {
     }, [cache, set]),
   );
   return remote;
+}
+
+/** P-Goals' list, a page at a time as the member scrolls. */
+export function useGoalPages() {
+  const outbox = useOutbox();
+  const cache = useGoalsCache(outbox);
+  const pages = usePages('goals', goalsPage, goalId, cache);
+  const { update } = pages;
+  // As above, for the goals shown.
+  useDepositSynced(
+    outbox,
+    useCallback(() => {
+      const saved = new Map(cache?.read()?.map((g) => [g.id, g]));
+      update((goals) => goals.map((g) => saved.get(g.id) ?? g));
+    }, [cache, update]),
+  );
+  return pages;
 }
 
 /** Deposits waiting to sync or refused, for every goal, oldest first (conflict-log 103). */
@@ -75,11 +105,6 @@ function joinPages(first: DepositPages, read: DepositPages | null): DepositPages
     nextCursor: read.nextCursor,
   };
 }
-
-export type MoreState =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | Extract<RemoteState<never>, { kind: 'offline' | 'error' }>;
 
 /**
  * Deposits and withdrawals, newest first, a page at a time; the last pages read are kept for offline. `loadMore` reads the

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 're
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
+import { useNearEnd } from './useNearEnd';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -12,7 +13,10 @@ export interface ScreenProps {
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
   testID?: string;
-  /** Called while the screen is scrolled within one screenful of its end, for lists that page. */
+  /**
+   * Called while the screen is within one screenful of its end, for lists that page: as it scrolls,
+   * and when its content or the screen changes size, as a short page leaves nothing to scroll.
+   */
   onNearEnd?: () => void;
 }
 
@@ -25,6 +29,7 @@ export function Screen({
   onNearEnd,
 }: ScreenProps) {
   const { colors } = useTheme();
+  const nearEnd = useNearEnd(onNearEnd);
   return (
     <SafeAreaView
       edges={edges}
@@ -40,14 +45,7 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           // The iOS number pad has no Done key: a drag closes the keyboard so it never hides Next.
           keyboardDismissMode="on-drag"
-          onScroll={
-            onNearEnd &&
-            (({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-              const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
-              if (left < layoutMeasurement.height) onNearEnd();
-            })
-          }
-          scrollEventThrottle={onNearEnd && 100}
+          {...nearEnd}
         >
           {children}
         </ScrollView>

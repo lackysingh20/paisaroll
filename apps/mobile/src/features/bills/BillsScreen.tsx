@@ -49,10 +49,11 @@ import { istToday } from '@/features/spends/model/dates';
 import { amountError, topCategories } from '@/features/spends/model/form';
 import { SPENDS } from '@/features/spends/strings';
 import { CategoryPicker } from '@/features/spends/ui/CategoryPicker';
+import { MoreRows } from '@/features/spends/ui/MoreRows';
 
 import { remoteErrorShown } from '@/features/goals/data/goals';
 
-import { useBills, useQuizPaysEmis } from './data/bills';
+import { useBillPages, useQuizPaysEmis } from './data/bills';
 import { dueStatus, sortBills, type Bill } from './model/bills';
 import { BILLS } from './strings';
 import { useBillLabels } from './ui/labels';
@@ -60,7 +61,7 @@ import { useBillLabels } from './ui/labels';
 export function BillsScreen({ now = Date.now }: { now?: () => number }) {
   const { t } = useTranslation(BILLS);
   const { api } = useSession();
-  const { state, refresh, set } = useBills();
+  const { state, refresh, update, complete, more, loadMore, nearEnd } = useBillPages();
   const paysEmis = useQuizPaysEmis();
   useErrorShown(remoteErrorShown(state));
   const [paying, setPaying] = useState<Bill | null>(null);
@@ -72,7 +73,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
   const offline = state.kind === 'ready' && state.offline;
 
   function replace(updated: Bill) {
-    set(bills.map((b) => (b.id === updated.id ? updated : b)));
+    update((rows) => rows.map((b) => (b.id === updated.id ? updated : b)));
   }
   function fail(e: unknown) {
     setFailure(errorShownOf(e));
@@ -99,7 +100,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
   const { unpaid, settled } = sortBills(bills);
   return (
     <View style={styles.fill}>
-      <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <Screen edges={['top', 'left', 'right', 'bottom']} onNearEnd={nearEnd}>
         <View style={styles.header}>
           <Text
             variant="title2"
@@ -124,7 +125,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
               <Button variant="secondary" label={t('retry')} onPress={refresh} />
             </View>
           ) : null}
-          {state.kind === 'ready' && paysEmis && !bills.some((b) => b.category === 'emis') ? (
+          {complete && paysEmis && !bills.some((b) => b.category === 'emis') ? (
             <Text variant="body" color="text.2" testID="bills-emi-prompt">
               {t('emiPrompt')}
             </Text>
@@ -181,6 +182,12 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
             </View>
           ) : null}
         </Loaded>
+        <MoreRows
+          more={more}
+          loadMore={loadMore}
+          words={{ offline: t('offlineNoCopy'), error: t('error'), retry: t('retry') }}
+          testID="bills-more"
+        />
       </Screen>
       <MarkPaidSheet
         bill={paying}

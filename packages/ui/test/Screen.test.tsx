@@ -63,4 +63,25 @@ describe('Screen', () => {
     await scrollTo(2401);
     expect(onNearEnd).toHaveBeenCalledTimes(1);
   });
+
+  // A collapsed group or a big phone can leave a page shorter than the screen: nothing scrolls then.
+  it('says so too when what it shows, or the screen itself, changes size', async () => {
+    const onNearEnd = jest.fn();
+    await renderThemed(
+      <Screen onNearEnd={onNearEnd}>
+        <Text>List</Text>
+      </Screen>,
+    );
+    const list = screen.getByText('List');
+    await fireEvent(list, 'contentSizeChange', 400, 4000);
+    expect(onNearEnd).not.toHaveBeenCalled();
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
+    expect(onNearEnd).not.toHaveBeenCalled();
+    await fireEvent(list, 'contentSizeChange', 400, 1599);
+    expect(onNearEnd).toHaveBeenCalledTimes(1);
+    await fireEvent(list, 'contentSizeChange', 400, 4000);
+    expect(onNearEnd).toHaveBeenCalledTimes(1);
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { width: 400, height: 2400 } } });
+    expect(onNearEnd).toHaveBeenCalledTimes(2);
+  });
 });

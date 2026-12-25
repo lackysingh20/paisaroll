@@ -1,15 +1,23 @@
 /** Bills from the server (`GET /bills`), with the list kept as the `bills` snapshot for offline reads. */
 import { useMemo } from 'react';
 
-import { unwrap } from '@/core/api';
+import { unwrap, type ApiClient } from '@/core/api';
 import { useOutbox } from '@/core/outbox';
+import { everyPage, usePages, type Page } from '@/features/spends/data/pages';
 import { memoryCache, useRemote, type RemoteCache } from '@/features/spends/data/remote';
 
 import type { Bill } from '../model/bills';
 
-export function useBills() {
+const billsPage = (api: ApiClient, cursor?: string): Promise<Page<Bill>> =>
+  unwrap(api.GET('/bills', { params: { query: { cursor } } })).then((r) => ({
+    rows: r.bills,
+    nextCursor: r.nextCursor,
+  }));
+const billId = (bill: Bill) => bill.id;
+
+function useBillsCache() {
   const outbox = useOutbox();
-  const cache = useMemo<RemoteCache<Bill[]> | undefined>(
+  return useMemo<RemoteCache<Bill[]> | undefined>(
     () =>
       outbox
         ? {
@@ -19,7 +27,20 @@ export function useBills() {
         : undefined,
     [outbox],
   );
-  return useRemote('bills', (api) => unwrap(api.GET('/bills')).then((r) => r.bills), cache);
+}
+
+/** Every bill, for what needs all of them: one by its id, or the next ones due. */
+export function useBills() {
+  return useRemote(
+    'bills',
+    (api) => everyPage((cursor) => billsPage(api, cursor)),
+    useBillsCache(),
+  );
+}
+
+/** P-Bills' list, a page at a time as the member scrolls. */
+export function useBillPages() {
+  return usePages('bills', billsPage, billId, useBillsCache());
 }
 
 const emisCache = memoryCache<boolean>('quiz:emis');

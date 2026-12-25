@@ -178,7 +178,7 @@ ListRow, Header, PlanBar, BarChart, Ladder, GoalProgress, Heatmap, RevealCheckli
 | `Disclaimer` | §34 | `text`, `testID?` |
 | `ProvisionalChip` | — the Provisional chip (PRD §3) | `label`, `hint?`, `onPress?`, `testID?` |
 | `Heading` | — a heading that can take the focus | `text`, `accessibilityLabel?`, `variant?` (default `title2`), `ref?`, `testID?` |
-| `AnimatedList` | — motion-haptics.md | `items`, `keyOf`, `renderItem`, `listKey`, `header`, `loading?` (default `false`), `gap?` (default `0`), `contentContainerStyle?`, `testID?` |
+| `AnimatedList` | — motion-haptics.md | `items`, `keyOf`, `renderItem`, `listKey`, `header`, `footer?`, `onNearEnd?`, `loading?` (default `false`), `gap?` (default `0`), `contentContainerStyle?`, `testID?` |
 | `AnimatedRows` | — motion-haptics.md | `children`, `gap?` (default `0`) |
 | `Crossfade` | — motion-haptics.md | `value`, `children` |
 | `Lottie` | — art-direction.md | `source`, `size`, `plays?` (default `1`), `stillFrame?` (default `source.op - 1`), `paused?` (default `false`), `accessibilityLabel?`, `testID?` |
