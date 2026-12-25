@@ -1,6 +1,6 @@
 # Runbook: rotate a secret
 
-Secrets live in Secret Manager, replicated only in India (`modules/secrets`). Services read them as env vars at instance start, by version: `latest`, except the two phone keys, which are pinned (`secret_versions` in `envs/*/env.tf`). **A new version reaches a Cloud Run service only in a new revision. Jobs pick it up on their next execution.**
+Secrets live in Secret Manager, replicated only in India (`modules/secrets`). Services read them as env vars at instance start, by version: `latest`, except the two phone keys, which are pinned (`secret_versions` in `envs/*/env.tf`). **Instances already running keep the value they started with. Any instance that starts later, of the old revision too, reads the newest version, so old and new values are in use side by side until every instance is replaced. Rolling a new revision (§5) ends that. Jobs pick it up on their next execution.** ([Cloud Run: secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets))
 
 ## 1. Which kind is it?
 
@@ -77,6 +77,11 @@ gcloud secrets versions disable <old-version> --secret=<secret> --project=$P
 
 Terraform never reads or overwrites these values. It wrote only the first `UNSET` placeholder.
 
+**The order matters** (rehearsed in the [drill](secret-leak.md#3-the-drill)):
+
+- `msg91-auth-key`: both keys on at MSG91, then the roll, then the old key off. With the key in use switched off, `otp/send` answers 503 `otp_send_failed` and nobody new can sign in. Signed-in members carry on.
+- `revenuecat-webhook-secret`: the roll, then the header in RevenueCat's dashboard. Events in between get 401, leave no row, and are accepted when RevenueCat sends them again. The value must be the whole `Authorization` header.
+
 ## 5. Roll the services onto the new version
 
 Redeploy the SHA already running, through CI, so nothing changes but the revision:
@@ -111,3 +116,20 @@ Below, the old version is `"1"` and the new one `"2"`. Apply each PR (§2, step 
    It re-encrypts every number still under the old key, and is safe to run again. Exit 0 means every number is under the new key. Exit 1 with `unreadable` above 0 means neither key opens some values: stop, and don't disable the old version.
 5. Run it once more. It must report `rekeyed: 0`.
 6. Set `phone_encryption_previous_version` back to null, apply and roll, then disable the old version. Keep it disabled, not destroyed, until the last database backup taken before step 4 has aged out (30 days): a restore would need it.
+
+## 7. What only Google Cloud can do
+
+The drill runs on one machine, so it can't show these. Do them once in staging, with `jwt-signing-key` (planned) and `msg91-auth-key`, before launch. **None of them has been run yet**: there is no project. `P` is the project ID.
+
+| Step | Command | It worked when |
+|---|---|---|
+| Add a version without the value reaching the shell history or a file | `read -rs NEW_VALUE`, then the `versions add` line in §4, then `unset NEW_VALUE` | `gcloud secrets versions list <secret> --project=$P --filter=state:ENABLED` shows one more, and the old one still enabled |
+| Check who can read the secret | `gcloud secrets get-iam-policy <secret> --project=$P` | Only the accounts listed for it in `module "secrets"` (`infra/terraform/envs/<env>/main.tf`) |
+| Roll the services | §5 | `gcloud run services describe api --region=asia-south1 --project=$P --format='value(status.traffic)'` shows all traffic on the new revision |
+| Check no older revision still serves | `gcloud run revisions list --service=api --region=asia-south1 --project=$P` | Only the new one is active. A canary at 10% means the old one still serves |
+| Switch the old version off | `gcloud secrets versions disable <old-version> --secret=<secret> --project=$P` | New instances still start: `/health` answers after the next roll or scale-up. **Undo:** the same command with `enable` |
+| See who read it | Secret Manager's Data Access audit logs, which `infra/terraform/bootstrap` switches on | Reads come only from the services' own accounts |
+
+Disable, don't destroy: a disabled version can be switched back on, a destroyed one can't.
+
+Only the providers can do these: make a second key at MSG91 and switch the old one off, and change the header in RevenueCat's dashboard and send its test event.
