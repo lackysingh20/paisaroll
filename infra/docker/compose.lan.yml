@@ -1,0 +1,7 @@
+# Opens the local api to the laptop's Wi-Fi, for the preview APK on a phone
+# (.github/workflows/android-preview-apk.yml). Local test data only; use on a trusted network.
+#   docker compose -f infra/docker/compose.yml -f infra/docker/compose.lan.yml up -d --build --wait api
+services:
+  api:
+    ports: !override
+      - '8080:8080'
