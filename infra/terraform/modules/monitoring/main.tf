@@ -1,5 +1,5 @@
 # Uptime checks, request-based SLOs with burn-rate alerts, Cloud SQL
-# saturation alerts, failing-job alerts and a billing budget, all notifying the same channels.
+# saturation alerts, alerts on jobs that fail or don't run, and a billing budget, all notifying the same channels.
 data "google_project" "this" {
   project_id = var.project_id
 }
@@ -273,7 +273,7 @@ resource "google_monitoring_alert_policy" "otp_send_failures" {
   }
 }
 
-# ---------- Scheduled jobs that keep failing ----------
+# ---------- Scheduled jobs that fail ----------
 # Counts executions, not task attempts, so a run that succeeds on its own retry is not a failure.
 resource "google_monitoring_alert_policy" "job_failures" {
   for_each = var.job_failure_alerts
@@ -295,6 +295,61 @@ resource "google_monitoring_alert_policy" "job_failures" {
         alignment_period   = each.value.window
         per_series_aligner = "ALIGN_SUM"
       }
+    }
+  }
+
+  documentation {
+    content   = "See ${each.value.runbook}."
+    mime_type = "text/markdown"
+  }
+}
+
+# ---------- Scheduled jobs that did not run (PROPOSED times, observability.md section 3.1) ----------
+# PromQL, because a metric-absence condition sees at most a day, so it can't watch a daily job. It
+# asks for a success, so a run that never started, still hangs or failed all count as missed.
+locals {
+  missed_run_grace  = 5400  # two 30-minute attempts and Scheduler's own retries fit in it
+  missed_run_window = 43200 # how long the alert stays open without a success
+
+  missed_runs = {
+    for k, j in var.job_missed_run_alerts : k => merge(
+      { cron = split(" ", j.schedule) },
+      # Every n minutes, or hourly: seconds between runs. 0 = at a fixed time.
+      { every = startswith(j.schedule, "*/") ? 60 * tonumber(trimprefix(split(" ", j.schedule)[0], "*/")) : split(" ", j.schedule)[1] == "*" ? 3600 : 0 },
+      { period = split(" ", j.schedule)[4] == "*" ? 86400 : 604800 },
+    )
+  }
+
+  # At a fixed time: the slot in seconds since the period began in Unix time, which starts at
+  # 00:00 UTC on a Thursday. India is always 19800 seconds ahead.
+  missed_run_slots = {
+    for k, j in local.missed_runs : k => (
+      (j.cron[4] == "*" ? 0 : (tonumber(j.cron[4]) + 3) % 7 * 86400)
+      + tonumber(j.cron[1]) * 3600 + tonumber(j.cron[0]) * 60 - 19800 + j.period
+    ) % j.period if j.every == 0
+  }
+}
+
+resource "google_monitoring_alert_policy" "job_missed_runs" {
+  for_each = var.job_missed_run_alerts
+
+  project               = var.project_id
+  display_name          = "Job missed its run: ${each.key}"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "No successful run of ${each.key} in its window"
+    condition_prometheus_query_language {
+      query = join(" and on() ", concat(
+        ["(sum(increase(run_googleapis_com:job_completed_execution_count{monitored_resource=\"cloud_run_job\",job_name=\"${each.key}\",result=\"succeeded\"}[${local.missed_runs[each.key].every > 0 ? 3 * local.missed_runs[each.key].every : local.missed_run_grace + local.missed_run_window}s])) or vector(0)) == 0"],
+        local.missed_runs[each.key].every > 0 ? [] : [
+          "((vector(time()) - ${local.missed_run_slots[each.key]}) % ${local.missed_runs[each.key].period} >= ${local.missed_run_grace})",
+          "((vector(time()) - ${local.missed_run_slots[each.key]}) % ${local.missed_runs[each.key].period} < ${local.missed_run_grace + local.missed_run_window})",
+        ],
+      ))
+      duration            = "0s"
+      evaluation_interval = "60s"
     }
   }
 
