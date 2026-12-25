@@ -107,8 +107,9 @@ export async function toExportDto(
 ) {
   const now = deps.clock.now();
   const expiresAt = row.downloadExpiresAt;
-  const downloadable =
-    row.status === 'ready' && !!row.downloadObject && !!expiresAt && expiresAt > now;
+  const secondsLeft = expiresAt ? Math.floor((expiresAt.getTime() - now.getTime()) / 1000) : 0;
+  // Under a second counts as past: Cloud Storage refuses a link that lasts 0 seconds.
+  const downloadable = row.status === 'ready' && !!row.downloadObject && secondsLeft > 0;
   const status =
     row.status === 'ready' && !downloadable
       ? 'expired'
@@ -117,10 +118,7 @@ export async function toExportDto(
     downloadable && deps.exportStore
       ? await deps.exportStore.signedUrl(row.downloadObject!, {
           at: now,
-          expiresInSeconds: Math.min(
-            PRIVACY_POLICY.exportLinkSeconds,
-            Math.floor((expiresAt!.getTime() - now.getTime()) / 1000),
-          ),
+          expiresInSeconds: Math.min(PRIVACY_POLICY.exportLinkSeconds, secondsLeft),
           downloadName: EXPORT_FILE_NAME,
         })
       : null;
