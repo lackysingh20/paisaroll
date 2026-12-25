@@ -19,7 +19,7 @@ For what the app collects, in plain items with the consent behind each, see [pri
 | `bill_occurrences` | `due_date`, `status`, `settled_at` | Kept until the account is erased, by the code |
 | `parser_corrections` | `phrase`, `category` | consents.md §4.4 says kept because it is anonymous |
 | `streak_days` | `day`, `outcome` | Kept until the account is erased, by the code |
-| `fraud_markers` | `kind`, `marker_hmac`, `created_at`, `expires_at` | §7.3 says 12 months. **Nothing deletes them after that**: they stop counting, but the hash stays |
+| `fraud_markers` | `kind`, `marker_hmac`, `created_at`, `expires_at` | §7.3 says 12 months, and the hourly privacy job deletes them then |
 | `insight_impressions` | `surface`, `shown_on`, `insight` | Kept until the account is erased, by the code |
 | `user_moments` | `moment`, `seen_at` | Kept until the account is erased, by the code |
 
@@ -525,7 +525,7 @@ Record keeping only: `id`, `coin_entry_id`, `updated_at`.
 
 **Why:** No second referral reward for an erased number or phone. **Kept:** §7.3 only: 12 months. No row in §3.
 
-**No retention row.** §7.3 says 12 months. **Nothing deletes them after that**: they stop counting, but the hash stays.
+**No retention row.** §7.3 says 12 months, and the hourly privacy job deletes them then.
 
 | Columns | What they hold | Staff console | Leaves our servers to | In the member’s export |
 |---|---|---|---|---|
