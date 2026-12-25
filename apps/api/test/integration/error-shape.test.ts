@@ -664,12 +664,15 @@ describe('every documented failure uses the contract’s error shape', () => {
 
   it('400 for a request the contract does not allow, on every route that declares it', async () => {
     const me = await member();
+    // These two read no body, so the only one they refuse is one over the size limit.
+    const tooLarge = { note: 'x'.repeat(256 * 1024) };
+    const ignoresBody = ['logout', 'cancelDeletion'];
     for (const [name, r] of having(400)) {
       const method = r.method.toUpperCase();
       const path = honoPath(r.path).replace(/:\w+/g, 'not-valid');
       const res = await h.call(method, `${path}?limit=999&cycle=x&cursor=%25`, {
         token: me.tokens.accessToken,
-        ...(method === 'GET' ? {} : { body: [] }),
+        ...(method === 'GET' ? {} : { body: ignoresBody.includes(name) ? tooLarge : [] }),
       });
       expect(res.status, name).toBe(400);
       expectError(res, r, 400);

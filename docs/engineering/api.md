@@ -108,7 +108,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | `POST /auth/otp/send` | Public; bearer when `purpose` is not `login` | 202 | 400, 401, 403, 423, 429, 503 | 400 `whatsapp_not_available`, `same_phone`, `phone_mismatch`; 401 only when `purpose` is not `login`; 423 `otp_locked`; 429 `otp_rate_limited`, `otp_resend_too_soon`, `rate_limited`; 503 `otp_send_failed` |
 | `POST /auth/otp/verify` | Public | 200 | 400, 410, 423, 429, 503 | 400 `otp_invalid`, `consents_required`, `age_confirmation_required`, `consent_version_outdated`; 410 `otp_expired`; 423 `otp_locked`; 429 `rate_limited`; 503 `config_unavailable` |
 | `POST /auth/refresh` | Public | 200 | 400, 401, 429 | 401 `refresh_invalid`, `refresh_reused`, `session_revoked`; 429 `rate_limited` |
-| `POST /auth/logout` | Bearer, also during a deletion wait | 204 | 401 | — |
+| `POST /auth/logout` | Bearer, also during a deletion wait | 204 | 400, 401 | — |
 | `GET /me` | Bearer, also during a deletion wait | 200 | 401 | — |
 | `PATCH /me` | Bearer | 200 | 400, 401, 403 | — |
 | `POST /me/phone` | Bearer | 200 | 400, 401, 403, 409, 410, 423 | 400 `otp_invalid`, `same_phone`; 409 `phone_in_use`; 410 `otp_expired`; 423 `otp_locked` |
@@ -123,7 +123,7 @@ Methods, paths, sign-in and statuses are the ones in the OpenAPI documents. `dec
 | `POST /privacy/export` | Bearer | 202 | 400, 401, 403, 410, 423 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
 | `GET /privacy/export/{id}` | Bearer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /privacy/delete` | Bearer | 202 | 400, 401, 403, 410, 423 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked` |
-| `POST /privacy/delete/cancel` | Bearer, also during a deletion wait | 200 | 401, 404 | 404 `not_found` when no deletion is waiting |
+| `POST /privacy/delete/cancel` | Bearer, also during a deletion wait | 200 | 400, 401, 404 | 404 `not_found` when no deletion is waiting |
 | `POST /web/privacy/delete/otp` | Public | 202 | 400, 423, 429 | 423 `otp_locked`; 429 `otp_rate_limited`, `otp_resend_too_soon`, `rate_limited` |
 | `POST /web/privacy/delete` | Public | 202 | 400, 410, 423, 429 | 400 `otp_invalid`; 410 `otp_expired`; 423 `otp_locked`; 429 `rate_limited` |
 | `GET /entitlements` | Bearer | 200 | 401, 403 | — |
