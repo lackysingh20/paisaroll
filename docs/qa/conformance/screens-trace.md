@@ -1,6 +1,6 @@
 # Screens traceability: every state in screens.md, the code and its test
 
-Day six, 2026-12-27, traced against `ws9/batch-9` at 80506646. **Checked again on 2026-12-25 at 315dfc34** (the lanes date their files ahead of the calendar), after the overnight merges: the counts are the same.
+Day six, 2026-12-27, traced against `ws9/batch-9` at 80506646. **Checked again on 2026-12-25 at 315dfc34** (the lanes date their files ahead of the calendar), after the first overnight merges, **and again at 87822230** at 08:00 IST, after all of them: the counts are the same.
 
 Each row is one state from the States column of [screens.md](../../product/screens.md), sections 1 to 10, with the code that draws it and the test that proves it. The gaps come first: what the app does wrong by size, then what isn't built, then missing tests. Lane A fixes them; this document only finds them.
 
@@ -16,6 +16,14 @@ Each row is one state from the States column of [screens.md](../../product/scree
 **Merging lane A's day-five work closes all 30 gaps.** On a trial merge of batch-9 with every finished branch (nothing pushed), all of these states pass. `ws3/screen-states` (e5c0db87) holds the fixes and the tests, and `docs/a11y-day5` (d206742b) includes it.
 
 How it was checked: lane A's `screen-states.test.tsx` has one check per state, named in the column's own words. It was copied into an untouched batch-9 and run there, on both commits: 141 pass, 30 fail and 10 are to do. (One of the 141 only compares its list with the doc, so it isn't a state.) Nothing was run on a phone.
+
+## What changed at 87822230
+
+**Still the same 30 gaps**, state by state: 141 pass, 30 fail, 10 are to do. Lane A's fixes are now in `proposal/lane-a-held`, which merges cleanly; with it, 171 pass and none fail. The Android nightly met four of the gaps for itself.
+
+**The three flows in the table below still have to change with it.** The stack doesn't edit them, so the next Android nightly after that merge fails on them. In `05-you.yaml`, the wait for `export-retry` is wrong as well: that button shows only when an export was asked for and couldn't be read.
+
+`proposal/offline-wording` now makes the copy change in point 3, and points 2 and 4 are settled: conflict-log 108 is merged.
 
 ## What changed at 315dfc34
 
