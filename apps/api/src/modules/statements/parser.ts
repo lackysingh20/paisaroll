@@ -1,6 +1,7 @@
 import { ParseResult, ParserErrorBody, ParserErrorCode } from '@paisaroll/contracts/internal';
 import type { LocalDate } from '@paisaroll/engine';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import type { AppDeps } from '../../core/deps';
 import { statementErrors } from './errors';
@@ -43,8 +44,13 @@ export async function looksLikePdf(file: Blob): Promise<boolean> {
   return Buffer.from(await file.slice(0, 1024).arrayBuffer()).includes('%PDF-');
 }
 
-/** The parser stops at 20 s (statement-parser.md, PROPOSED); this leaves room for the upload. */
-const PARSE_TIMEOUT_MS = 30_000;
+/**
+ * For all the tries together. A parse stops at 20 s (statement-parser.md, PROPOSED); the rest is for
+ * waiting behind other uploads. The app waits longer than this (its UPLOAD_TIMEOUT_MS).
+ */
+const PARSE_TIMEOUT_MS = 60_000;
+/** Between tries when every parser instance is busy. Cloud Run has held the request about 10 s. */
+const BUSY_PAUSE_MS = 1_000;
 const METADATA_IDENTITY =
   'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity';
 
@@ -79,15 +85,24 @@ export async function parseStatement(
   let body: unknown;
   try {
     const token = await identityToken(base);
-    const res = await fetch(new URL('/v1/parse', base), {
-      method: 'POST',
-      body: form,
-      headers: {
-        'x-request-id': requestId,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
-      signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
-    });
+    const signal = AbortSignal.timeout(PARSE_TIMEOUT_MS);
+    const send = () =>
+      fetch(new URL('/v1/parse', base), {
+        method: 'POST',
+        body: form,
+        headers: {
+          'x-request-id': requestId,
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        signal,
+      });
+    let res = await send();
+    // Cloud Run's answer when the parser is full. The parser hasn't seen the file and never sends 429.
+    while (res.status === 429) {
+      await res.body?.cancel();
+      await sleep(BUSY_PAUSE_MS, undefined, { signal });
+      res = await send();
+    }
     status = res.status;
     body = await res.json().catch(() => null);
   } catch (err) {

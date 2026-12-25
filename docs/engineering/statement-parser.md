@@ -205,7 +205,7 @@ PARSER_TEXT_FUZZ_CASES=80 uv run pytest tests/test_text_layer_fuzz.py
 | Parse memory | `PARSER_MAX_MEMORY_BYTES` | 1 GiB | PROPOSED |
 | Dictionary path | `CATEGORIES_PATH` | repo file; set in the image | — |
 
-The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
+The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api waits up to 60 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), most of it for its turn behind other uploads: when every parser instance is busy, Cloud Run refuses the request with `429` after about 10 s and the api asks again. The app waits 90 s. The measurements are in [uploads.md](../qa/uploads.md).
 
 **One page in memory at a time (2026-12-25).** Each page is released once its words are read, so memory no longer grows with the pages: the largest statement in the table below peaks at 66 MB, where that table says 541 MB, with the same output. `tests/test_memory.py` holds it.
 
