@@ -1,0 +1,24 @@
+# What the api journeys change in the local stack (infra/docker/compose.yml): more test numbers, one
+# port of their own for the api, and no published port for anything else, so they run beside a stack
+# that is already up. lib/stack.mjs passes both files to Compose.
+services:
+  postgres:
+    ports: !reset []
+
+  statement-parser:
+    ports: !reset []
+
+  api:
+    ports: !override
+      - '127.0.0.1:${JOURNEY_PORT:?set by lib/stack.mjs}:8080'
+    environment:
+      OTP_TEST_NUMBERS: ${JOURNEY_NUMBERS:?set by lib/stack.mjs}
+
+  # The jobs run in a container without the api's port.
+  jobs:
+    extends:
+      file: ../../infra/docker/compose.yml
+      service: api
+    ports: !reset []
+    depends_on: !reset []
+    profiles: [jobs]
