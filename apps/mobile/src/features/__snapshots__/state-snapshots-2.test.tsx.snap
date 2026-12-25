@@ -369,7 +369,9 @@ exports[`P-Bucket L, light 1`] = `
     (Loading) [busy]
       #skeleton-block
   header "What’s inside"
-  "No spends in this bucket yet."
+  #loaded-skeleton
+    (Loading) [busy]
+      #skeleton-block
   #bucket-move button
     "Move a category to another bucket"
 "
@@ -394,7 +396,8 @@ exports[`P-Bucket O, light 1`] = `
       (Planned five thousand rupees) "Planned ₹5,000"
       (Roll covered one thousand rupees) "Roll covered ₹1,000"
   header "What’s inside"
-  "No spends in this bucket yet."
+  #loaded-content
+    "No spends in this bucket yet."
   #bucket-move button
     "Move a category to another bucket"
   #bucket-months
