@@ -67,9 +67,13 @@ export const listGoals = createRoute({
   tags: ['goals'],
   summary: 'Active and achieved goals',
   security: bearerAuth,
+  request: { query: PageQuery },
   responses: {
-    200: { description: 'Goals.', content: json(z.object({ goals: z.array(Goal) })) },
-    ...errors(401, 403),
+    200: {
+      description: 'Goals.',
+      content: json(z.object({ goals: z.array(Goal), nextCursor: Cursor.nullable() })),
+    },
+    ...errors(400, 401, 403),
   },
 });
 
@@ -266,9 +270,13 @@ export const listBills = createRoute({
   tags: ['bills'],
   summary: 'Bills and EMIs, unpaid first by due date',
   security: bearerAuth,
+  request: { query: PageQuery },
   responses: {
-    200: { description: 'Bills.', content: json(z.object({ bills: z.array(Bill) })) },
-    ...errors(401, 403),
+    200: {
+      description: 'Bills.',
+      content: json(z.object({ bills: z.array(Bill), nextCursor: Cursor.nullable() })),
+    },
+    ...errors(400, 401, 403),
   },
 });
 

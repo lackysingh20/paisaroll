@@ -8,12 +8,22 @@ import {
 } from '@paisaroll/contracts';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
+import { pageOfList } from '../../core/paging';
 import type { Router } from '../../core/router';
 import { createBill, deleteBill, listBills, markBillPaid, skipBill, updateBill } from './service';
 
 /** Bills are online only (offline-sync.md §1). */
 export function registerBillRoutes(app: Router, deps: AppDeps) {
-  app.openapi(listBillsRoute, async (c) => c.json(await listBills(deps, authOf(c).userId), 200));
+  app.openapi(listBillsRoute, async (c) => {
+    const { bills } = await listBills(deps, authOf(c).userId);
+    const { rows, nextCursor } = pageOfList(
+      bills,
+      c.req.valid('query'),
+      ['asc', 'asc', 'asc', 'asc'],
+      (b) => [b.current.status === 'unpaid' ? '0' : '1', b.current.dueDate, b.name, b.id],
+    );
+    return c.json({ bills: rows, nextCursor }, 200);
+  });
 
   app.openapi(createBillRoute, async (c) => {
     const key = c.req.valid('header')['idempotency-key'];

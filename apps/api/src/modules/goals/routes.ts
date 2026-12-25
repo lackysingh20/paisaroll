@@ -8,6 +8,7 @@ import {
 } from '@paisaroll/contracts';
 import { authOf } from '../../core/auth';
 import type { AppDeps } from '../../core/deps';
+import { pageOfList } from '../../core/paging';
 import type { Router } from '../../core/router';
 import {
   createDeposit,
@@ -20,7 +21,16 @@ import {
 
 /** Goals are online only (offline-sync.md §1). */
 export function registerGoalRoutes(app: Router, deps: AppDeps) {
-  app.openapi(listGoalsRoute, async (c) => c.json(await listGoals(deps, authOf(c).userId), 200));
+  app.openapi(listGoalsRoute, async (c) => {
+    const { goals } = await listGoals(deps, authOf(c).userId);
+    const { rows, nextCursor } = pageOfList(
+      goals,
+      c.req.valid('query'),
+      ['asc', 'asc', 'asc'],
+      (g) => [g.kind === 'emergency' ? '0' : '1', g.createdAt, g.id],
+    );
+    return c.json({ goals: rows, nextCursor }, 200);
+  });
 
   app.openapi(createGoalRoute, async (c) => {
     const key = c.req.valid('header')['idempotency-key'];
