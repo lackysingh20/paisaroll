@@ -2,6 +2,7 @@ import { schema } from '@paisaroll/db';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '../core/db';
 import { errors } from '../core/errors';
+import { pageOfList, type PageRequest } from '../core/paging';
 import {
   consentVersions,
   liveConfig,
@@ -162,9 +163,9 @@ async function requestOf(db: DbOrTx, id: string) {
  * A-05 notes, oldest first. PROPOSED (open question 7): a note is a `privacy_request.note` audit
  * row, its text in `reason`; there is no notes table. Staff are told not to type personal data.
  */
-export async function listPrivacyNotes(deps: AdminDeps, id: string) {
+export async function listPrivacyNotes(deps: AdminDeps, id: string, page: PageRequest) {
   const request = await requestOf(deps.db, id);
-  const rows = await deps.db
+  const all = await deps.db
     .select({ id: auditLog.id, at: auditLog.at, actor: auditLog.actor, note: auditLog.reason })
     .from(auditLog)
     .where(
@@ -173,9 +174,13 @@ export async function listPrivacyNotes(deps: AdminDeps, id: string) {
         eq(auditLog.action, 'privacy_request.note'),
         sql`${auditLog.details}->>'privacyRequestId' = ${id}`,
       ),
-    )
-    .orderBy(asc(auditLog.at), asc(auditLog.id));
+    );
+  const { rows, nextCursor } = pageOfList(all, page, ['asc', 'asc'], (r) => [
+    r.at.toISOString(),
+    r.id,
+  ]);
   return {
+    nextCursor,
     items: rows.map((r) => ({
       id: r.id,
       at: r.at.toISOString(),

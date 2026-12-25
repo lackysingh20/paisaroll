@@ -3,6 +3,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { isUniqueViolation } from '../core/db';
 import { errors } from '../core/errors';
+import { pageOfList, type PageRequest } from '../core/paging';
 import { writeAudit } from './audit';
 import type { AdminDeps } from './deps';
 import { adminErrors, staffOf, type AdminEnv, type StaffContext } from './http';
@@ -116,12 +117,13 @@ const toStaffUser = (row: StaffRow) => ({
 });
 
 /** A-11: every staff member, oldest first. The Google `sub` itself is never returned. */
-export async function listStaff(deps: AdminDeps) {
-  const rows = await deps.db
-    .select()
-    .from(staffUsers)
-    .orderBy(asc(staffUsers.createdAt), asc(staffUsers.id));
-  return { items: rows.map(toStaffUser) };
+export async function listStaff(deps: AdminDeps, page: PageRequest) {
+  const all = await deps.db.select().from(staffUsers);
+  const { rows, nextCursor } = pageOfList(all, page, ['asc', 'asc'], (s) => [
+    s.createdAt.toISOString(),
+    s.id,
+  ]);
+  return { items: rows.map(toStaffUser), nextCursor };
 }
 
 /**

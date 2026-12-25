@@ -219,7 +219,7 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `GET /admin/content/{key}/versions` | Viewer | 200 | 400, 401, 403, 404 | 404 `not_found` |
 | `GET /admin/audit` | Viewer | 200 | 400, 401, 403 | — |
 | `GET /admin/audit/export` | Admin | 200 | 400, 401, 403 | — |
-| `GET /admin/staff` | Admin | 200 | 401, 403 | — |
+| `GET /admin/staff` | Admin | 200 | 400, 401, 403 | — |
 | `POST /admin/staff` | Admin | 201 | 400, 401, 403, 409 | 409 `staff_exists` |
 | `PATCH /admin/staff/{id}` | Admin | 200 | 400, 401, 403, 404, 409 | 403 also for your own row; 404 `not_found`; 409 `last_admin` |
 

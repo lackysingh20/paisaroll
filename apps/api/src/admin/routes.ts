@@ -106,7 +106,8 @@ export function createAdminRoutes(deps: AdminDeps) {
   });
 
   app.openapi(listUserReferrals, async (c) => {
-    return c.json(await userTabs.listUserReferrals(deps, c.req.valid('param').id), 200);
+    const { id } = c.req.valid('param');
+    return c.json(await userTabs.listUserReferrals(deps, id, c.req.valid('query')), 200);
   });
 
   const actionOf = (c: Context<AdminEnv>, reason: string) => ({
@@ -169,7 +170,8 @@ export function createAdminRoutes(deps: AdminDeps) {
   });
 
   app.openapi(listPrivacyNotes, async (c) => {
-    return c.json(await privacy.listPrivacyNotes(deps, c.req.valid('param').id), 200);
+    const { id } = c.req.valid('param');
+    return c.json(await privacy.listPrivacyNotes(deps, id, c.req.valid('query')), 200);
   });
 
   app.openapi(addPrivacyNote, async (c) => {
@@ -256,7 +258,7 @@ export function createAdminRoutes(deps: AdminDeps) {
   });
 
   app.openapi(listStaff, async (c) => {
-    return c.json(await staffService.listStaff(deps), 200);
+    return c.json(await staffService.listStaff(deps, c.req.valid('query')), 200);
   });
 
   app.openapi(createStaff, async (c) => {

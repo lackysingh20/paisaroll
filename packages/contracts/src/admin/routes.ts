@@ -831,9 +831,10 @@ export const listStaff = createRoute({
   tags: ['admin'],
   summary: 'Staff members and their roles (admin only)',
   security: iapAuth,
+  request: { query: Paging },
   responses: {
-    200: { description: 'Staff.', content: json(z.object({ items: z.array(StaffUser) })) },
-    ...errors(401, 403),
+    200: { description: 'Staff.', content: json(page(StaffUser)) },
+    ...errors(400, 401, 403),
   },
 });
 
@@ -931,9 +932,9 @@ export const listPrivacyNotes = createRoute({
   tags: ['admin'],
   summary: 'Notes on a privacy request, oldest first (support or admin)',
   security: iapAuth,
-  request: { params: PrivacyRequestIdParam },
+  request: { params: PrivacyRequestIdParam, query: Paging },
   responses: {
-    200: { description: 'Notes.', content: json(z.object({ items: z.array(PrivacyNote) })) },
+    200: { description: 'Notes.', content: json(page(PrivacyNote)) },
     ...errors(400, 401, 403, 404),
   },
 });
@@ -1077,9 +1078,9 @@ export const listUserReferrals = createRoute({
   tags: ['admin'],
   summary: "The user's referrals, as referrer and as friend",
   security: iapAuth,
-  request: { params: UserIdParam },
+  request: { params: UserIdParam, query: Paging },
   responses: {
-    200: { description: 'Referrals.', content: json(z.object({ items: z.array(UserReferral) })) },
+    200: { description: 'Referrals.', content: json(page(UserReferral)) },
     ...errors(400, 401, 403, 404),
   },
 });

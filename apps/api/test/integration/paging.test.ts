@@ -369,6 +369,75 @@ const CASES: Record<string, () => Promise<Case>> = {
       arrive: async (n) => n <= 3 && heldReferrals(2, () => newTime(n)),
     };
   },
+  adminListUserReferrals: async () => {
+    const u = await newUser(h);
+    const add = async (n: number, time: (i: number) => Date) => {
+      for (let i = 0; i < n; i += 1) {
+        await h.db.insert(schema.referrals).values({
+          referrerId: u.id,
+          friendId: (await newUser(h)).id,
+          attribution: 'typed',
+          status: 'joined',
+          flags: [],
+          createdAt: time(i),
+        });
+      }
+    };
+    await add(SEEDED, pairTime);
+    return {
+      read: await asViewer(`/admin/users/${u.id}/referrals`),
+      field: 'items',
+      key: byId,
+      arrive: async (n) => n <= 3 && add(2, () => newTime(n)),
+    };
+  },
+  adminListPrivacyNotes: async () => {
+    const [request] = await h.db
+      .insert(schema.privacyRequests)
+      .values({ userId: uuid(), kind: 'export', status: 'queued', dueAt: pairTime(0) })
+      .returning();
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.auditLog).values(
+        many(n, (i) => ({
+          at: time(i),
+          actorType: 'staff' as const,
+          actor: 'someone',
+          action: 'privacy_request.note',
+          targetUserId: request!.userId,
+          reason: 'A note on the request.',
+          details: { privacyRequestId: request!.id },
+        })),
+      );
+    await add(SEEDED, pairTime);
+    const support = await h.addStaff('support');
+    return {
+      read: (query) =>
+        h.adminCall('GET', `/admin/privacy/requests/${request!.id}/notes${query}`, { as: support }),
+      field: 'items',
+      key: byId,
+      // Oldest first, so new notes are at the end and are read too.
+      arrive: async (n) => n <= 3 && add(2, () => newTime(n)),
+    };
+  },
+  adminListStaff: async () => {
+    const admin = await h.addStaff('admin');
+    const add = (n: number, time: (i: number) => Date) =>
+      h.db.insert(schema.staffUsers).values(
+        many(n, (i) => ({
+          email: `${uuid()}@example.com`,
+          role: 'viewer' as const,
+          createdBy: 'test',
+          createdAt: time(i),
+        })),
+      );
+    await add(SEEDED - 1, pairTime); // and the admin reading it
+    return {
+      read: (query) => h.adminCall('GET', `/admin/staff${query}`, { as: admin }),
+      field: 'items',
+      key: byId,
+      arrive: async (n) => n <= 3 && add(2, () => newTime(n)),
+    };
+  },
   adminListConfigVersions: async () => {
     await configVersions(2, SEEDED - 1);
     return {
