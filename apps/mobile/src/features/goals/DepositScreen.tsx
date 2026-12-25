@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { useOutbox } from '@/core/outbox';
@@ -42,7 +43,7 @@ import type { TrackerSummary } from '@/features/spends/model/summary';
 import { SPENDS } from '@/features/spends/strings';
 import { DateField } from '@/features/spends/ui/DateField';
 
-import { useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
+import { remoteErrorShown, useGoalDeposits, useGoals, useQueuedDeposits } from './data/goals';
 import { depositError, withdrawalError, type Goal } from './model/goals';
 import { GOALS } from './strings';
 import { MilestoneSheet, type Saved } from './ui/MilestoneSheet';
@@ -57,8 +58,9 @@ export interface DepositScreenProps {
 
 export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) {
   const { t } = useTranslation(GOALS);
-  const { state } = useGoals();
+  const { state, refresh } = useGoals();
   const goal = state.kind === 'ready' ? state.data.find((g) => g.id === id) : undefined;
+  useErrorShown(remoteErrorShown(state));
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
@@ -70,6 +72,11 @@ export function DepositScreen({ id, mode, now = Date.now }: DepositScreenProps) 
       <Loaded skeleton={!goal && state.kind === 'loading' ? <SkeletonBlock height={120} /> : null}>
         {goal ? (
           <Form goal={goal} mode={mode} now={now} />
+        ) : state.kind === 'error' ? (
+          <View style={styles.section}>
+            <StatusText text={t('error')} />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
         ) : (
           <StatusText
             text={t(state.kind === 'offline' ? 'deposit.offlineAdd' : 'detail.notFound')}
@@ -113,6 +120,9 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
   const attempt = useRef<{ key: string; body: string; recordedAt: string } | null>(null);
 
   const take = mode === 'withdrawal';
+  /** A deposit can wait on the phone; taking money out can't (offline-sync §1). */
+  const online = useOnline();
+  const blocked = take && !online;
   const error = take ? withdrawalError(amount, goal.savedPaise) : depositError(amount);
   const savedAmount = formatInr(paise(goal.savedPaise));
 
@@ -229,7 +239,13 @@ function Form({ goal, mode, now }: { goal: Goal; mode: Direction; now: () => num
       {take ? null : <OneTapAmounts goal={goal} onPick={setAmount} />}
       <DateField value={date} options={dates} today={today} onChange={setDate} />
       {problem ? <StatusText tone="error" text={problem} /> : null}
-      <Button testID="deposit-save" label={t('deposit.save')} onPress={save} disabled={saving} />
+      <Button
+        testID="deposit-save"
+        label={t('deposit.save')}
+        onPress={save}
+        disabled={saving || blocked}
+      />
+      {blocked ? <StatusText variant="footnote" color="text.3" text={t('needsInternet')} /> : null}
       <MilestoneSheet saved={saved} onClosed={() => leave(roseFrom)} />
     </View>
   );

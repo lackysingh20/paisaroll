@@ -19,7 +19,7 @@ import {
   type Paise,
 } from '@paisaroll/engine';
 import { and, asc, desc, eq, inArray, lt, max, ne, sql } from 'drizzle-orm';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
@@ -270,15 +270,48 @@ const depositBody = (d: DepositRow): DepositBody => ({
   createdAt: d.createdAt.toISOString(),
 });
 
-/** GET /goals/{id}/deposits, newest first. */
-export async function listDeposits(deps: AppDeps, userId: string, goalId: string) {
+/** Opaque cursor: the last deposit shown. Postgres compares it at full precision. */
+const DepositCursor = z.object({ i: z.uuid() });
+
+/** GET /goals/{id}/deposits, newest first, a page at a time. */
+export async function listDeposits(
+  deps: AppDeps,
+  userId: string,
+  goalId: string,
+  query: { cursor?: string | undefined; limit: number },
+) {
   await ownGoal(deps.db, userId, goalId);
+  let after: string | null = null;
+  if (query.cursor !== undefined) {
+    try {
+      after = DepositCursor.parse(
+        JSON.parse(Buffer.from(query.cursor, 'base64url').toString('utf8')),
+      ).i;
+    } catch {
+      throw errors.invalidRequest();
+    }
+  }
   const rows = await deps.db
     .select()
     .from(goalDeposits)
-    .where(eq(goalDeposits.goalId, goalId))
-    .orderBy(desc(goalDeposits.createdAt), desc(goalDeposits.id));
-  return { deposits: rows.map(depositBody) };
+    .where(
+      and(
+        eq(goalDeposits.goalId, goalId),
+        after === null
+          ? undefined
+          : sql`(${goalDeposits.createdAt}, ${goalDeposits.id}) < (select d.created_at, d.id from goal_deposits d where d.id = ${after} and d.goal_id = ${goalId})`,
+      ),
+    )
+    .orderBy(desc(goalDeposits.createdAt), desc(goalDeposits.id))
+    .limit(query.limit + 1);
+  const page = rows.slice(0, query.limit);
+  return {
+    deposits: page.map(depositBody),
+    nextCursor:
+      rows.length > query.limit
+        ? Buffer.from(JSON.stringify({ i: page.at(-1)!.id })).toString('base64url')
+        : null,
+  };
 }
 
 // ---- writes ----

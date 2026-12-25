@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { ApiError, unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { onPhoneClock, type TrackerSummary } from '../model/summary';
@@ -56,7 +57,7 @@ export type SummaryState =
   | { kind: 'loading' }
   /** Signed out, or setup not done (404 tracker_not_set_up). */
   | { kind: 'notSetUp' }
-  /** `offline`: the server couldn't be reached and this is the last copy saved on the phone. */
+  /** `offline`: this is the last copy saved, because the phone is offline or the server couldn't be reached. */
   | { kind: 'ready'; summary: TrackerSummary; offline: boolean }
   | { kind: 'offline' }
   | { kind: 'error'; failure: ErrorShown };
@@ -70,6 +71,7 @@ export function useTrackerSummary(outbox: Outbox | null): {
   refresh: () => void;
 } {
   const { status, userId, api } = useSession();
+  const online = useOnline();
   // With whose it is: a tab can stay mounted while someone else signs in.
   const [held, setHeld] = useState<{ userId: string | null; state: SummaryState }>(() => {
     const cached = outbox?.snapshot<TrackerSummary>('tracker');
@@ -111,6 +113,11 @@ export function useTrackerSummary(outbox: Outbox | null): {
   }, [status, userId, api, outbox]);
 
   useFocusEffect(refresh);
+  // The phone going offline with the screen open counts too (screens.md, O).
+  const shown = useMemo<SummaryState>(
+    () => (state.kind === 'ready' && !online ? { ...state, offline: true } : state),
+    [state, online],
+  );
   // Signed out needs no fetch and no focus: a tab mounted under a flow never shows a skeleton.
-  return { state: status === 'signedOut' ? { kind: 'notSetUp' } : state, refresh };
+  return { state: status === 'signedOut' ? { kind: 'notSetUp' } : shown, refresh };
 }

@@ -1,4 +1,4 @@
-import { Button, haptic, Screen, Text, TextField } from '@paisaroll/ui';
+import { Button, haptic, Screen, StatusText, Text, TextField } from '@paisaroll/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 import { errorMessage, useAuthFlow } from '@/core/auth/AuthFlow';
 import { useHideCode } from '@/core/auth/hide-code';
 import { cleanCodeInput } from '@/core/auth/phone';
+import { useOnline } from '@/core/network/useOnline';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 import { AUTH } from '@/core/auth/strings';
 import { listenForOtp } from '../../../modules/sms-retriever';
@@ -34,6 +35,9 @@ export default function OtpScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
+  /** A code typed with no connection: checked when it is back. */
+  const waiting = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const announced = useRef(false);
 
@@ -54,6 +58,10 @@ export default function OtpScreen() {
   const submit = useCallback(
     async (entered: string) => {
       if (entered.length !== 6 || busy) return;
+      if (!online) {
+        waiting.current = entered;
+        return;
+      }
       setBusy(true);
       setError(undefined);
       setFailure(null);
@@ -72,8 +80,14 @@ export default function OtpScreen() {
         setBusy(false);
       }
     },
-    [busy, flow, t],
+    [busy, flow, online, t],
   );
+  useEffect(() => {
+    const entered = waiting.current;
+    if (!online || !entered) return;
+    waiting.current = null;
+    void submit(entered);
+  }, [online, submit]);
 
   // Android SMS Retriever fills the code; iOS offers it above the keyboard (oneTimeCode).
   useEffect(
@@ -111,6 +125,7 @@ export default function OtpScreen() {
         value={code}
         onChangeText={(next) => {
           const digits = cleanCodeInput(next);
+          waiting.current = null;
           setCode(digits);
           if (digits.length === 6) void submit(digits);
         }}
@@ -126,6 +141,7 @@ export default function OtpScreen() {
           label={t('otp.resend')}
           variant="text"
           onPress={() => resend('sms')}
+          disabled={!online}
           testID="otp-resend"
         />
       ) : (
@@ -138,9 +154,21 @@ export default function OtpScreen() {
         </Text>
       )}
       {flow.canUseWhatsApp && canResend && (
-        <Button label={t('otp.whatsapp')} variant="text" onPress={() => resend('whatsapp')} />
+        <Button
+          label={t('otp.whatsapp')}
+          variant="text"
+          onPress={() => resend('whatsapp')}
+          disabled={!online}
+          testID="otp-whatsapp"
+        />
       )}
-      <Button label={t('otp.changeNumber')} variant="text" onPress={() => router.back()} />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
+      <Button
+        label={t('otp.changeNumber')}
+        variant="text"
+        onPress={() => router.back()}
+        testID="otp-change-number"
+      />
     </Screen>
   );
 }

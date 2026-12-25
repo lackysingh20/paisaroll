@@ -17,6 +17,7 @@ import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 
 import { saveMe, useMe, type Me } from './data/account';
@@ -58,11 +59,13 @@ function ProfileForm({ me }: { me: Me }) {
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const online = useOnline();
   // The first field in error gets focus (accessibility.md §3.4).
   const nameField = useRef<FieldRef>(null);
   const emailField = useRef<FieldRef>(null);
 
   async function save() {
+    if (saving || !online) return; // Enter in the box isn't stopped by a disabled button
     const next = {
       name: nameError(name) ? t('profile.nameError') : undefined,
       email: emailError(email) ? t('profile.emailError') : undefined,
@@ -116,6 +119,7 @@ function ProfileForm({ me }: { me: Me }) {
         keyboardType="email-address"
         autoCapitalize="none"
         error={errors.email}
+        onSubmitEditing={save}
         testID="profile-email"
       />
       <NavRow
@@ -125,7 +129,13 @@ function ProfileForm({ me }: { me: Me }) {
         testID="profile-change-phone"
       />
       <Problem text={problem} testID="profile-error" />
-      <Button label={t('profile.save')} onPress={save} disabled={saving} testID="profile-save" />
+      <Button
+        label={t('profile.save')}
+        onPress={save}
+        disabled={saving || !online}
+        testID="profile-save"
+      />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </>
   );
 }

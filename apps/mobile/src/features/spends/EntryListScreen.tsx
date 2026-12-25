@@ -80,17 +80,30 @@ function fromServer(e: ServerEntry): LocalEntry {
 type PastState =
   | { kind: 'loading' }
   /** `buckets`: which categories were in each bucket that cycle (owner B3), from the server. */
-  | { kind: 'ready'; entries: LocalEntry[]; buckets: BucketCategories }
+  | { kind: 'ready'; entries: LocalEntry[]; buckets: BucketCategories; offline: boolean }
   | { kind: 'offline' }
   | { kind: 'error'; failure: ErrorShown };
 
-function usePastCycle(start: string | undefined): { state: PastState; retry: () => void } {
+type PastCycle = { entries: LocalEntry[]; buckets: BucketCategories };
+/** The past cycles opened in this app session, per user's outbox, for offline reads (offline-sync §1). */
+const keptCycles = new WeakMap<Outbox, Map<string, PastCycle>>();
+const keptCyclesOf = (outbox: Outbox): Map<string, PastCycle> => {
+  const kept = keptCycles.get(outbox) ?? new Map<string, PastCycle>();
+  keptCycles.set(outbox, kept);
+  return kept;
+};
+
+function usePastCycle(
+  start: string | undefined,
+  outbox: Outbox | null,
+): { state: PastState; retry: () => void } {
   const { api } = useSession();
   const [state, setState] = useState<PastState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!start) return;
     let active = true;
+    const kept = outbox ? keptCyclesOf(outbox) : null;
     (async () => {
       const out: LocalEntry[] = [];
       let buckets: BucketCategories = {};
@@ -105,19 +118,24 @@ function usePastCycle(start: string | undefined): { state: PastState; retry: () 
       } while (cursor);
       return { entries: out, buckets };
     })().then(
-      ({ entries, buckets }) => active && setState({ kind: 'ready', entries, buckets }),
-      (e: unknown) =>
-        active &&
-        setState(
-          e instanceof ApiError && e.code !== 'network'
-            ? { kind: 'error', failure: errorShownOf(e) }
-            : { kind: 'offline' },
-        ),
+      (cycle) => {
+        if (!active) return;
+        kept?.set(start, cycle);
+        setState({ kind: 'ready', ...cycle, offline: false });
+      },
+      (e: unknown) => {
+        if (!active) return;
+        const copy = kept?.get(start);
+        if (copy) setState({ kind: 'ready', ...copy, offline: true });
+        else if (e instanceof ApiError && e.code !== 'network')
+          setState({ kind: 'error', failure: errorShownOf(e) });
+        else setState({ kind: 'offline' });
+      },
     );
     return () => {
       active = false;
     };
-  }, [api, start, attempt]);
+  }, [api, start, attempt, outbox]);
   return {
     state,
     retry: () => {
@@ -153,7 +171,7 @@ export function EntryListScreen({
   const stableOutbox = useOutbox();
   const outbox = useLiveOutbox(stableOutbox);
   const { state: summary } = useTrackerSummary(stableOutbox);
-  const past = usePastCycle(cycleStart);
+  const past = usePastCycle(cycleStart, stableOutbox);
   const inBucket = useInBucket(bucket, past.state.kind === 'ready' ? past.state.buckets : null);
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'activity' | 'insights'>('activity');
@@ -227,6 +245,9 @@ export function EntryListScreen({
         <Text variant="body" color="text.2">
           {t('list.readOnly')}
         </Text>
+      ) : null}
+      {readOnly && past.state.kind === 'ready' && past.state.offline ? (
+        <StatusText color="text.2" text={t('card.offline')} />
       ) : null}
       {pastSpends ? (
         <SegmentedControl<'activity' | 'insights'>

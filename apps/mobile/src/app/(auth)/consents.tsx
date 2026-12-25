@@ -24,6 +24,7 @@ import {
 } from '@/core/auth/referral';
 import { AUTH } from '@/core/auth/strings';
 import { useAppConfig, type AppConfig } from '@/core/config';
+import { useOnline } from '@/core/network/useOnline';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
 
 /** The "What we use, and why" rows, in the order of consents.md §4.1. */
@@ -63,6 +64,7 @@ export default function ConsentsScreen() {
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
 
   const ready = adult && terms && updates;
   const locale: Locale = i18n.language.startsWith('hi') ? 'hi' : 'en';
@@ -71,7 +73,7 @@ export default function ConsentsScreen() {
   const inviteCode = () => (invite ? normalizeReferralCode(invite) : null);
 
   const submit = async () => {
-    if (!ready || !flow.code || busy) return;
+    if (!ready || !flow.code || busy || !online) return;
     setBusy(true);
     setError(undefined);
     setFailure(null);
@@ -216,6 +218,7 @@ export default function ConsentsScreen() {
               : undefined
           }
           error={inviteError}
+          onSubmitEditing={submit}
           autoCapitalize="characters"
           autoCorrect={false}
           testID="invite-input"
@@ -239,8 +242,9 @@ export default function ConsentsScreen() {
         testID="consents-submit"
         label={t('consents.submit')}
         onPress={submit}
-        disabled={busy || !ready}
+        disabled={busy || !ready || !online}
       />
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
     </Screen>
   );
 }

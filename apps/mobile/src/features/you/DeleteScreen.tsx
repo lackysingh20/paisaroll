@@ -11,21 +11,25 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { unwrap } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useOutbox } from '@/core/outbox';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry';
 
 import { useMe } from './data/account';
+import { useOtpEvents } from './otp-events';
 import { YOU } from './strings';
 import { OtpForm, type OtpProof } from './ui/OtpForm';
 import { SubScreen, useWriteError } from './ui/SubScreen';
 
 export function DeleteScreen() {
   const { t } = useTranslation(YOU);
-  const { api, signOut } = useSession();
+  const { api, signOutDeletedAccount } = useSession();
   const outbox = useOutbox();
   const writeError = useWriteError();
   const me = useMe();
+  const online = useOnline();
+  const otp = useOtpEvents('delete');
   const [proof, setProof] = useState<OtpProof | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const unsynced = outbox?.status().pending ?? 0;
@@ -36,10 +40,12 @@ export function DeleteScreen() {
     setProof(null);
     setProblem(null);
     try {
-      await unwrap(api.POST('/privacy/delete', { body: proof }));
+      const { scheduledFor } = await unwrap(api.POST('/privacy/delete', { body: proof }));
+      otp.verified();
       track('logged_out', { reason: 'deleted' });
-      await signOut();
+      await signOutDeletedAccount(scheduledFor);
     } catch (e) {
+      otp.failed(e);
       setProblem(writeError(e));
       haptic('error');
     }
@@ -52,7 +58,7 @@ export function DeleteScreen() {
       overlay={
         <ConfirmSheet
           destructive
-          visible={proof !== null}
+          visible={proof !== null && online}
           title={t('delete.sheet.title')}
           body={t('delete.sheet.body')}
           cancelLabel={t('delete.sheet.cancel')}

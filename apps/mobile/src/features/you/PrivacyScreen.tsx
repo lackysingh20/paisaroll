@@ -152,7 +152,7 @@ export function PrivacyScreen() {
           />
           <ConfirmSheet
             destructive
-            visible={deleting !== null}
+            visible={deleting !== null && !offline}
             title={t('privacy.deleteStatementSheet.title')}
             body={t('privacy.deleteStatementSheet.body')}
             cancelLabel={t('privacy.deleteStatementSheet.cancel')}

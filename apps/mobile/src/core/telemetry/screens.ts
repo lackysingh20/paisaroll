@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react';
 
 import { ApiError } from '@/core/api';
 
-import { setCommonProperties, track } from './analytics';
+import { setCommonProperties, track, type EventProperties } from './analytics';
+import type { ClientEvent } from './events';
 
 /**
  * Route pattern (Expo Router segments, `index` dropped) → P-ID. `null`: not a screen of its own
@@ -81,8 +82,7 @@ export const SCREEN_IDS: Record<string, string | null> = {
   'you/help': 'P-Help',
   'you/help/[faqId]': 'P-FAQ',
   'you/legal': 'P-Legal',
-  // No P-ID in screens.md for the licence list (PRD §10.9 row); PROPOSED.
-  'you/licences': null,
+  'you/licences': 'P-Licences',
   'r/[code]': null,
   // Storybook (ADR 0310): a developer tool in Storybook builds only, not a product screen.
   storybook: null,
@@ -93,6 +93,22 @@ export function routeKey(segments: readonly string[]): string {
 }
 
 let current: string | null = null;
+
+/**
+ * Sends `event` once each time a screen opens, as soon as what it says is known: null until then
+ * (events.md §4, "shown" and "opened").
+ */
+export function useShownEvent<E extends ClientEvent>(
+  event: E,
+  properties: EventProperties<E> | null,
+): void {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current || !properties) return;
+    sent.current = true;
+    track(event, properties);
+  });
+}
 
 /** Records the screen now shown and returns the one before. */
 function enterScreen(id: string): string | null {

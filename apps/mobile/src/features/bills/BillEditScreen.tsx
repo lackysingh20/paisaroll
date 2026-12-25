@@ -18,6 +18,7 @@ import {
   showToast,
   categoryIcons,
   StatusText,
+  type ChipGroupRef,
   type FieldRef,
 } from '@paisaroll/ui';
 import { router } from 'expo-router';
@@ -26,9 +27,11 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { ApiError, unwrap, type components } from '@/core/api';
+import { useOnline } from '@/core/network/useOnline';
 import { useSession } from '@/core/session/SessionProvider';
 import { track } from '@/core/telemetry/analytics';
 import { errorShownOf, useErrorShown, type ErrorShown } from '@/core/telemetry/screens';
+import { remoteErrorShown } from '@/features/goals/data/goals';
 import type { LoanType } from '@/features/emi/model/calculator';
 import { errorCode } from '@/features/spends/data/remote';
 import { amountError } from '@/features/spends/model/form';
@@ -55,8 +58,9 @@ export interface BillEditScreenProps {
 
 export function BillEditScreen({ id, prefill }: BillEditScreenProps) {
   const { t } = useTranslation(BILLS);
-  const { state } = useBills();
+  const { state, refresh } = useBills();
   const existing = id && state.kind === 'ready' ? state.data.find((b) => b.id === id) : undefined;
+  useErrorShown(id ? remoteErrorShown(state) : null);
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
@@ -70,10 +74,13 @@ export function BillEditScreen({ id, prefill }: BillEditScreenProps) {
           id && !existing && state.kind === 'loading' ? <SkeletonBlock height={200} /> : null
         }
       >
-        {id && !existing ? (
-          <Text variant="body">
-            {t(state.kind === 'offline' ? 'offlineNoCopy' : 'edit.notFound')}
-          </Text>
+        {id && !existing && (state.kind === 'offline' || state.kind === 'error') ? (
+          <View style={styles.gap}>
+            <StatusText text={t(state.kind === 'offline' ? 'offlineNoCopy' : 'error')} />
+            <Button variant="secondary" label={t('retry')} onPress={refresh} />
+          </View>
+        ) : id && !existing ? (
+          <Text variant="body">{t('edit.notFound')}</Text>
         ) : (
           <Form key={existing?.id ?? 'new'} existing={existing} prefill={prefill} />
         )}
@@ -106,11 +113,13 @@ function Form({
   // The first field in error gets focus (accessibility.md §3.4).
   const nameField = useRef<FieldRef>(null);
   const amountField = useRef<FieldRef>(null);
+  const dueDayField = useRef<ChipGroupRef>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(problem ? failure : null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const online = useOnline();
 
   const errors = {
     name: nameError(name),
@@ -133,7 +142,7 @@ function Form({
   async function save() {
     setSubmitted(true);
     if (errors.name || errors.amount || errors.dueDay || amount === null || dueDay === null) {
-      (errors.name ? nameField : errors.amount ? amountField : null)?.current?.focus();
+      (errors.name ? nameField : errors.amount ? amountField : dueDayField).current?.focus();
       haptic('error');
       return;
     }
@@ -157,6 +166,7 @@ function Form({
         );
       } else {
         await unwrap(api.POST('/bills', { body: input }));
+        track('bill_added', { category, source: prefill?.emiLoanType ? 'emi_calc' : 'manual' });
         if (prefill?.emiLoanType) track('emi_reminder_created', { loan_type: prefill.emiLoanType });
       }
       haptic('spendSaved');
@@ -221,6 +231,7 @@ function Form({
       <View style={styles.gap}>
         <Text variant="subhead">{t('edit.dueDay')}</Text>
         <ChipGroup<string>
+          ref={dueDayField}
           label={t('edit.dueDay')}
           options={DAYS.map((d) => ({ value: d, label: d }))}
           value={dueDay === null ? null : String(dueDay)}
@@ -259,13 +270,24 @@ function Form({
       ) : null}
       <SwitchRow label={t('edit.remind')} value={remind} onChange={setRemind} />
       {problem ? <StatusText tone="error" text={problem} /> : null}
-      <Button label={t('edit.save')} onPress={save} disabled={saving} testID="bill-save" />
+      <Button
+        label={t('edit.save')}
+        onPress={save}
+        disabled={saving || !online}
+        testID="bill-save"
+      />
       {existing ? (
-        <Button variant="text" label={t('edit.delete')} onPress={() => setConfirmDelete(true)} />
+        <Button
+          variant="text"
+          label={t('edit.delete')}
+          onPress={() => setConfirmDelete(true)}
+          disabled={!online}
+        />
       ) : null}
+      {online ? null : <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />}
       <ConfirmSheet
         destructive
-        visible={confirmDelete}
+        visible={online && confirmDelete}
         title={t('edit.deleteTitle')}
         body={t('edit.deleteBody')}
         cancelLabel={t('edit.deleteCancel')}

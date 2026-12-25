@@ -48,6 +48,7 @@ export function BalanceScreen() {
   const invalid = amount === null ? 'required' : amount > MAX_BALANCE_PAISE ? 'tooLarge' : null;
 
   async function save() {
+    if (saving || !online) return; // Enter in the box isn't stopped by a disabled button
     setSubmitted(true);
     if (invalid || amount === null) {
       amountField.current?.focus();
@@ -94,6 +95,7 @@ export function BalanceScreen() {
             ? t(invalid === 'required' ? 'balance.required' : 'balance.tooLarge')
             : null
         }
+        onSubmitEditing={save}
         autoFocus
         testID="balance-amount"
       />

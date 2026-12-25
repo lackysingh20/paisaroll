@@ -9,6 +9,7 @@ import { memoryCache, useRemote, useSnapshotCache } from '@/features/spends/data
 import type { CoinBalance, CoinEntry, PendingCoin, Rewards, Theme } from '../model/rewards';
 
 const rewardsCache = memoryCache<Rewards>('rewards');
+const pendingCache = memoryCache<PendingCoin[]>('rewards:pending');
 const themesCache = memoryCache<{ themes: Theme[]; coins: CoinBalance }>('rewards:themes');
 
 /** Coins, streak and badges in one read: P-Rewards and its sheets share it. */
@@ -56,7 +57,9 @@ export function useCoinHistory() {
 
 /** Referral coins held for review (`GET /coins/pending`), newest first. Not in the balance. */
 export function usePendingCoinItems() {
-  return useRemote<PendingCoin[]>('rewards:pending', (api) =>
-    unwrap(api.GET('/coins/pending')).then((r) => r.items),
+  return useRemote<PendingCoin[]>(
+    'rewards:pending',
+    (api) => unwrap(api.GET('/coins/pending')).then((r) => r.items),
+    pendingCache,
   );
 }

@@ -205,3 +205,50 @@ it('Resend code on P-OTP', async () => {
   await user().press(button);
   await waitFor(() => expect(sends()).toHaveLength(before + 1));
 });
+
+it('Edit on P-GoalDetail', async () => {
+  serve(
+    homeRoutes({
+      'GET /goals': {
+        status: 200,
+        body: { goals: [{ ...ACHIEVED, status: 'active', achievedAt: null }] },
+      },
+    }),
+  );
+  const app = await open(`/goals/${ACHIEVED.id}`);
+  const button = await screen.findByTestId('goal-detail-edit');
+  expect(button).toHaveTextContent('Edit');
+  await user().press(button);
+  await waitFor(() => expect(app.getPathname()).toBe(`/goals/${ACHIEVED.id}/edit`));
+});
+
+it('Get the code on WhatsApp and Change number on P-OTP', async () => {
+  await signOut();
+  serve({
+    'POST /auth/otp/send': {
+      status: 202,
+      body: {
+        otpRequestId: ACHIEVED.id,
+        channel: 'sms',
+        expiresInSeconds: 300,
+        resendAfterSeconds: 0,
+      },
+    },
+  });
+  const app = await open('/phone');
+  await user().type(await screen.findByTestId('phone-input'), '9876543210');
+  await user().press(screen.getByTestId('phone-submit'));
+  // WhatsApp is offered after the first code and two more (PRD §5.3).
+  for (let i = 0; i < 2; i++) await user().press(await screen.findByTestId('otp-resend'));
+  const whatsapp = await screen.findByTestId('otp-whatsapp');
+  expect(whatsapp).toHaveTextContent('Get the code on WhatsApp');
+  await user().press(whatsapp);
+  await waitFor(async () => {
+    const [last] = jest.mocked(platformFetch).mock.calls.at(-1)!;
+    expect(await (last as Request).clone().json()).toMatchObject({ channel: 'whatsapp' });
+  });
+  const change = screen.getByTestId('otp-change-number');
+  expect(change).toHaveTextContent('Change number');
+  await user().press(change);
+  await waitFor(() => expect(app.getPathname()).toBe('/phone'));
+});
