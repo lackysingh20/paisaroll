@@ -1,7 +1,7 @@
 """From PDF bytes to the /v1/parse result. Everything stays in memory."""
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 
 import pdfplumber
@@ -21,10 +21,12 @@ from app.detect import (
 from app.errors import ParseError
 from app.extract import Extraction, read_rows
 from app.mask import mask_description
-from app.models import Period, Txn
+from app.models import Period, Row, Txn
 from app.pdfio import readable_pdf
 
 MAX_MONTHS = 6
+# A printed period can be some weeks out of date. A wrong year is 6 months away from it or more.
+_PERIOD_MARGIN = timedelta(days=92)
 
 _DATE = r"\d{1,2}[\s/.-](?:\d{1,2}|[A-Za-z]{3,9})[\s/.-]\d{2,4}|\d{4}-\d{2}-\d{2}"
 _PERIOD = re.compile(
@@ -50,13 +52,32 @@ def statement_period(text: str) -> Period | None:
     return None
 
 
+def _covering(period: Period, rows: list[Row]) -> Period:
+    dates = [r.date for r in rows]
+    return Period(min(period.start, *dates), max(period.end, *dates))
+
+
+def _without_misdated(rows: list[Row], printed: Period | None, today: date) -> list[Row]:
+    """One wrong year on a row would move the 6-month window and lose the rest. So where rows make the
+    statement longer than its period and than 6 months, those far outside the period (or after today)
+    are left out. If they are half the rows or more, it's the period that was misread."""
+    period = printed or Period(min(today, *(r.date for r in rows)), today)
+    if months_covered(_covering(period, rows)) <= MAX_MONTHS or months_covered(period) > MAX_MONTHS:
+        return rows
+    margin = _PERIOD_MARGIN if printed else timedelta(0)
+    dated = [r for r in rows if period.start - margin <= r.date <= period.end + margin]
+    return dated if 2 * len(dated) > len(rows) else rows
+
+
 def analyse(extraction: Extraction, bank: str, today: date) -> dict:
-    rows = extraction.rows
-    if not rows:
+    if not extraction.rows:
         raise ParseError("no_transactions")
     warnings = list(extraction.warnings)
-    period = statement_period(extraction.preamble) or Period(rows[0].date, rows[-1].date)
-    period = Period(min(period.start, rows[0].date), max(period.end, rows[-1].date))
+    printed = statement_period(extraction.preamble)
+    rows = _without_misdated(extraction.rows, printed, today)
+    if len(rows) < len(extraction.rows) and "rows_skipped" not in warnings:
+        warnings.append("rows_skipped")
+    period = _covering(printed or Period(rows[0].date, rows[-1].date), rows)
 
     cat = categoriser()
     txns = []

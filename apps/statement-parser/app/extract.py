@@ -77,6 +77,7 @@ class _Pending:
     amount: int  # 0: no amount that could be read, kept only to check its balance
     sign: int | None  # -1 debit, +1 credit, None unknown
     balance: int | None
+    unread: bool = False  # money is printed, but not an amount that can be told
 
 
 @dataclass
@@ -221,13 +222,27 @@ def _is_continuation(line: list[Word], cells: dict[str, str]) -> bool:
     )
 
 
-def _pending_row(day: date, cells: dict[str, str]) -> _Pending | None:
+def _garbled_money(line: list[Word], columns: list[Column]) -> bool:
+    """A word with digits that isn't an amount but ends where a column's amounts end ("2,763#00"). Not
+    being an amount, it was placed by its left edge, often in the column before."""
+    ends = [c.x1 for c in columns if c.kind in ("debit", "credit", "amount")]
+    return any(
+        any(abs(w.x1 - end) <= 2.0 for end in ends)
+        and any(ch.isdigit() for ch in w.text)
+        and parse_amount(w.text) is None
+        for w in line
+    )
+
+
+def _pending_row(day: date, cells: dict[str, str], garbled: bool = False) -> _Pending | None:
     balance = None
     if parsed := parse_amount(cells.get("balance", "")):
         balance = parsed[0] * (parsed[1] or 1)
     description = cells.get("description", "")
     debit = parse_amount(cells.get("debit", ""))
     credit = parse_amount(cells.get("credit", ""))
+    if debit and debit[0] and credit and credit[0]:
+        return _Pending(day, description, 0, None, balance, unread=True)  # one row can't be both
     if debit and debit[0]:
         return _Pending(day, description, debit[0], -1, balance)
     if credit and credit[0]:
@@ -237,7 +252,9 @@ def _pending_row(day: date, cells: dict[str, str]) -> _Pending | None:
         sign = _mark(cells.get("drcr", "")) or amount[1]
         return _Pending(day, description, amount[0], sign, balance)
     # An opening-balance or zero-amount row, or an amount that can't be read
-    return None if balance is None else _Pending(day, description, 0, None, balance)
+    money = (cells.get(kind, "") for kind in ("debit", "credit", "amount"))
+    unread = garbled or any(parse_amount(text) is None and any(ch.isdigit() for ch in text) for text in money)
+    return _Pending(day, description, 0, None, balance, unread) if unread or balance is not None else None
 
 
 def _stacked(top: list[Word], bottom: list[Word]) -> list[Word]:
@@ -344,7 +361,7 @@ def read_rows(pages) -> Extraction:
                 continue
             line_height = max(w.bottom - w.top for w in line)
             if day is not None:
-                current = _pending_row(day, cells)
+                current = _pending_row(day, cells, _garbled_money(line, columns))
                 if current:
                     pending.append(current)
             elif may_continue and _is_continuation(line, cells):
@@ -375,9 +392,10 @@ def read_rows(pages) -> Extraction:
 def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
     """Put rows in date order, fill unknown directions from the balance, check the running balance."""
     warnings: list[str] = []
-    moved = [p for p in pending if p.amount]
-    if moved and moved[0].date > moved[-1].date:
-        pending.reverse()  # newest-first statements
+    # Most steps go back in time on a newest-first statement. One wrong date never turns the list round.
+    steps = [(a.date > b.date) - (a.date < b.date) for a, b in zip(pending, pending[1:])]
+    if sum(steps) > 0:
+        pending.reverse()
 
     # Layouts that mark only debits (a minus, brackets or "Dr") leave credits unmarked.
     unmarked_are_credits = any(p.sign == -1 for p in pending) and not any(p.sign == 1 for p in pending)
@@ -386,9 +404,12 @@ def _resolve(pending: list[_Pending]) -> tuple[list[Row], list[str]]:
     dropped = mismatched = 0
     for p in pending:
         if not p.amount:
-            if running is not None and running != p.balance:
-                mismatched += 1
-            running = p.balance
+            if p.unread and (running is None or p.balance is None):
+                dropped += 1  # no balance to show the gap
+            if p.balance is not None:
+                if running is not None and running != p.balance:
+                    mismatched += 1
+                running = p.balance
             continue
         sign = p.sign
         if sign is None and running is not None and p.balance is not None:
