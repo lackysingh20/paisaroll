@@ -507,7 +507,7 @@ header "Coin history"
   #art
   header "No coins yet"
   "Coins you earn and use will show here."
-  "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+"Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
 "
 `;
 

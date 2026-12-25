@@ -460,24 +460,24 @@ header "Coin history"
   "Close"
 #loaded-content
   "You’re offline. Showing what we had saved."
-  #rewards-history-pending-0193a1b2-0000-7000-8000-0000000000f3 (Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 December)
-    "A friend sets up PaisaRoll with your code"
-    "Pending · expected 15 Dec"
-    #coin-glyph
-    "+50 coins"
-  #rewards-history-0193a1b2-0000-7000-8000-0000000000f2 (Used, Streak freeze, −50 coins, 9 December)
-    "Streak freeze"
-    "Used · 9 Dec"
-    #coin-glyph
-    "−50 coins"
-  #rewards-history-0193a1b2-0000-7000-8000-0000000000f1 (Earned, Finish tracker setup, +50 coins, 2 November)
-    "Finish tracker setup"
-    "Earned · 2 Nov"
-    #coin-glyph
-    "+50 coins"
-  #rewards-history-more button
-    "Show more"
-  "Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
+#rewards-history-pending-0193a1b2-0000-7000-8000-0000000000f3 (Pending, A friend sets up PaisaRoll with your code, +50 coins, expected 15 December)
+  "A friend sets up PaisaRoll with your code"
+  "Pending · expected 15 Dec"
+  #coin-glyph
+  "+50 coins"
+#rewards-history-0193a1b2-0000-7000-8000-0000000000f2 (Used, Streak freeze, −50 coins, 9 December)
+  "Streak freeze"
+  "Used · 9 Dec"
+  #coin-glyph
+  "−50 coins"
+#rewards-history-0193a1b2-0000-7000-8000-0000000000f1 (Earned, Finish tracker setup, +50 coins, 2 November)
+  "Finish tracker setup"
+  "Earned · 2 Nov"
+  #coin-glyph
+  "+50 coins"
+#rewards-history-more button
+  "Show more"
+"Coins have no cash value. They can’t be bought, sold, transferred or swapped for money, and they expire 12 months after you earn them."
 "
 `;
 
