@@ -6,11 +6,11 @@ How many Postgres connections each service can open, and what Cloud SQL allows. 
 
 | | Most in use | During a deployment | The database allows |
 |---|---|---|---|
-| staging | 74 | **118** | 100 |
+| staging | 59 | 88 | 100 |
 | prod today | 96 | 162 | 400 |
 | prod **PROPOSED** | 96 | 162 | 400 |
 
-- **Staging can go over its limit** if a deployment overlaps a full load test at about 01:00. Ordinary use can't: the api needs one instance there. Don't deploy during a load test.
+- **Staging stays inside its limit even if a deployment overlaps a full load test at 01:00.** Until 2026-12-25 it could reach 118. Its api is now at most 5 instances with a pool of 5, instead of 4 with 10. On the load-test box that still holds 500 requests a second ([environments.md](environments.md#staging-api-sizing)).
 - **Prod's limit is 400, not 100.** The "max instances × pool ≤ 100" in the master plan (§6) is our own rule. Cloud SQL's limit follows the memory, and prod has 8 GB.
 - **The proposed prod sizing uses the same 60 api connections** as today. What changes is how they are shared out: 6 instances of 10 instead of 30 of 2.
 
@@ -31,11 +31,11 @@ A pool is per instance (`DB_POOL_MAX`), and opens connections only when requests
 
 | Service | staging: instances × pool | prod today | prod **PROPOSED** |
 |---|---|---|---|
-| `api` | 4 × 10 = **40** | 30 × 2 = **60** | 6 × 10 = **60** |
+| `api` | 5 × 5 = **25** | 30 × 2 = **60** | 6 × 10 = **60** |
 | `admin-api` | 2 × 2 = **4** | 3 × 2 = **6** | 3 × 2 = **6** |
 | `worker` | 0 | 0 | 0 |
 | `admin-web`, `statement-parser` | 0 | 0 | 0 |
-| **Services** | **44** | **66** | **66** |
+| **Services** | **29** | **66** | **66** |
 
 - **Prod's api sizing waits for the owner:** at most 6 instances, 20 requests at once and a pool of 10. The measurements are in [environments.md](environments.md), "Staging api sizing".
 - **`worker`** has no database settings yet. At its maximum of 10 instances in prod, each connection in its pool will add 10. Count it here before giving it one.
@@ -61,18 +61,18 @@ The same in both environments. A job runs as one task with one pool.
 
 **In the evening it is 26 at most:** at 100,000 members the reminders for 21:00 keep `notifications-dispatch` busy for about 14 minutes, so three of its runs overlap (12), beside `nudges` (4) and `privacy-requests` (2). On a Sunday `weekly-checkin` (8) starts at 19:00.
 
-**If a frequent job hangs,** the next one starts beside it. In an hour `notifications-dispatch` could add up to 44 more and `nudges` 12. Prod's database has room for that. Staging's would not in a full load test.
+**If a frequent job hangs,** the next one starts beside it. In an hour `notifications-dispatch` could add up to 44 more and `nudges` 12. Prod's database has room for that. Staging's has room for 38 more in a full load test, so not for a whole hour of that.
 
 ## Totals
 
 | | staging | prod today | prod **PROPOSED** |
 |---|---|---|---|
-| Services | 44 | 66 | 66 |
+| Services | 29 | 66 | 66 |
 | Jobs at their busiest | 28 | 28 | 28 |
 | `migrate` | 2 | 2 | 2 |
-| **Most in use** | **74** | **96** | **96** |
-| The old revisions' services as well | 44 | 66 | 66 |
-| **During a deployment** | **118** | **162** | **162** |
+| **Most in use** | **59** | **96** | **96** |
+| The old revisions' services as well | 29 | 66 | 66 |
+| **During a deployment** | **88** | **162** | **162** |
 
 **Why a deployment counts the services twice:** the maximum is set on each Cloud Run revision, and both serve while traffic moves. In prod that isn't a moment: the new api revision gets 10% of the traffic and is watched before it gets the rest ([cicd.md](cicd.md)). Both revisions reach their maximum only if the traffic would fill twice the instances, so this is a ceiling, not an expectation.
 
@@ -85,4 +85,4 @@ The same in both environments. A job runs as one task with one pool.
 
 1. Work out instances × pool, at the maximum.
 2. Add it to the tables above and to the totals.
-3. Staging's total outside a deployment must stay under 90. Prod's must stay under 100 by the master plan's rule (§6); changing that rule is the owner's decision.
+3. Staging's total during a deployment must stay under 90. Prod's must stay under 100 by the master plan's rule (§6); changing that rule is the owner's decision.
