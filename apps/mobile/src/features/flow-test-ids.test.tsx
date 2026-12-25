@@ -112,6 +112,19 @@ it('the See all entries filter chips', async () => {
   }
 });
 
+// j17-bills opens P-BillEdit by its link for want of this one.
+it.each<[string, object[]]>([
+  ['with no bills yet', []],
+  ['under the list', [CARD_BILL]],
+])('Add a bill on P-Bills, %s', async (_, bills) => {
+  serve(homeRoutes({ 'GET /bills': { status: 200, body: { bills } } }));
+  const app = await open('/bills');
+  const add = await screen.findByTestId('bills-add');
+  expect(add).toHaveTextContent('Add a bill');
+  await user().press(add);
+  await waitFor(() => expect(app.getPathname()).toBe('/bills/new'));
+});
+
 it('Yes and No on a card bill', async () => {
   await open('/bills');
   await user().press(await screen.findByTestId('bill-mark-paid'));

@@ -136,7 +136,11 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
               art={emptyArt.bills}
               title={t('emptyTitle')}
               body={t('emptyBody')}
-              action={{ label: t('add'), onPress: () => router.push('/bills/new') }}
+              action={{
+                label: t('add'),
+                onPress: () => router.push('/bills/new'),
+                testID: 'bills-add',
+              }}
             />
           ) : null}
           {state.kind === 'ready' && (bills.length > 0 || offline) ? (
@@ -163,6 +167,7 @@ export function BillsScreen({ now = Date.now }: { now?: () => number }) {
                 label={t('add')}
                 disabled={offline}
                 onPress={() => router.push('/bills/new')}
+                testID="bills-add"
               />
               {offline ? (
                 <StatusText variant="footnote" color="text.3" text={t('needsInternet')} />

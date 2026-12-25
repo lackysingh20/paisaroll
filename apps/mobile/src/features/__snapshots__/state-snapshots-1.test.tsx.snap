@@ -374,7 +374,7 @@ exports[`P-Bills quiz EMIs line (quiz EMIs above ₹0 and no EMI bill; above the
     "Mark paid"
   button
     "Skip this month"
-  button
+  #bills-add button
     "Add a bill"
   header "Paid this cycle"
   #bill-row-0193a1b2-0000-7000-8000-0000000000b3 button (Gas, twelve thousand rupees, Paid 3 December, Rent)

@@ -310,7 +310,7 @@ exports[`P-Bills E (no bills), light 1`] = `
   #art
   header "No bills yet"
   "Add rent, EMIs and bills, and we’ll remind you before they’re due."
-  button
+  #bills-add button
     "Add a bill"
 "
 `;
@@ -340,7 +340,7 @@ exports[`P-Bills O, light 1`] = `
     "Mark paid"
   button [disabled]
     "Skip this month"
-  button [disabled]
+  #bills-add button [disabled]
     "Add a bill"
   "Needs internet"
   header "Paid this cycle"
