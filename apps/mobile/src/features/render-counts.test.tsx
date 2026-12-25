@@ -3,9 +3,10 @@
  * (docs/qa/load-and-performance.md). The React Compiler is what keeps the rings and charts out of
  * other rows' updates; this fails if a change makes them draw with every save.
  */
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { platformFetch } from '@/core/api/platform-fetch';
 import type { Outbox } from '@/core/outbox';
 
 import { apiAssessmentFor } from './bridge/testing/api-assessment';
@@ -143,7 +144,17 @@ it('Coin history: Show more draws only the new page', async () => {
     serve({ 'GET /coins/history': page(n) });
     reset();
     await user().press(screen.getByTestId('rewards-history-more'));
-    await screen.findByTestId(`rewards-history-${n}-0`);
-    expect(mockDrawn.CoinGlyph).toBe(PAGE);
+    await waitFor(() =>
+      expect(
+        jest
+          .mocked(platformFetch)
+          .mock.calls.some(([r]) => new URL(r.url).searchParams.get('cursor') === `after-${n - 1}`),
+      ).toBe(true),
+    );
+    await settle();
+    // The list is virtualised (conflict-log 109): the new page's rows are drawn as they come near
+    // the screen, and no row already drawn draws again, so at most one page's coins are drawn.
+    expect(mockDrawn.CoinGlyph ?? 0).toBeLessThanOrEqual(PAGE);
+    expect(screen.getByTestId('rewards-history-0-0')).toBeOnTheScreen();
   }
 });
