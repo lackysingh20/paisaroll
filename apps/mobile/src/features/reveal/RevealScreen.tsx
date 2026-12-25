@@ -38,6 +38,7 @@ import { useSession } from '@/core/session/SessionProvider';
 import { useErrorShown } from '@/core/telemetry/screens';
 import { ArtObject } from '@/features/art/ArtObject';
 import { emptyArt, identityArt } from '@/features/art/sources';
+import { useForgetPlanCopy } from '@/features/bridge/plan-data';
 import { savePendingPlan } from '@/features/home/model/save-plan';
 import { toEngineAnswers, type QuizDraftAnswers } from '@/features/quiz/model/answers';
 import { clearDraft, loadDraft } from '@/features/quiz/model/draft-store';
@@ -57,6 +58,7 @@ type Loaded = { answers: QuizDraftAnswers | undefined; outcome: RevealOutcome };
 export function RevealScreen() {
   const { t } = useTranslation(REVEAL);
   const { api, status } = useSession();
+  const forgetPlanCopy = useForgetPlanCopy();
   const { fresh } = useLocalSearchParams<{ fresh?: string }>();
   const reduceMotion = useReduceMotion();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -168,7 +170,10 @@ export function RevealScreen() {
   const act = async (href: Href) => {
     setActing(true);
     const saved = await savePendingPlan(api).then(
-      (outcome) => outcome.kind !== 'confirm',
+      (outcome) => {
+        if (outcome.kind === 'saved') forgetPlanCopy();
+        return outcome.kind !== 'confirm';
+      },
       () => false,
     );
     router.replace('/');

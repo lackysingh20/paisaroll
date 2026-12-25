@@ -38,17 +38,17 @@ import { planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 import { AmountRow, PlanBreakdown } from '@/features/reveal/ui/PlanBreakdown';
 import { useErrorShown } from '@/core/telemetry/screens';
-import { useRemote, type RemoteState } from '@/features/spends/data/remote';
+import type { RemoteState } from '@/features/spends/data/remote';
 import { istToday } from '@/features/spends/model/dates';
 import { useDateLabels } from '@/features/spends/ui/labels';
 
 import { fromApi, planFromApi } from './assessment';
 import { HowCalcFromSaved } from './HowCalcFromSaved';
 import { remoteErrorShown } from './error-shown';
-import { loadPlan, type MonthlyPlan, type PlanData } from './plan-data';
+import { usePlan, type MonthlyPlan, type PlanData } from './plan-data';
 
 export function PlanScreen({ now = Date.now }: { now?: () => number }) {
-  const { state, refresh } = useRemote('plan:current', loadPlan);
+  const { state, refresh } = usePlan();
   useErrorShown(remoteErrorShown(state));
 
   return (

@@ -48,6 +48,7 @@ import { milestoneLines, planRows } from '@/features/reveal/model/copy';
 import { REVEAL } from '@/features/reveal/strings';
 
 import { fromApi, loadAssessment, type ApiAssessment } from './assessment';
+import { useForgetPlanCopy } from './plan-data';
 import { hasNotSure, isChanged, planEdit, usePlanEdit } from './plan-edit';
 
 const STEPS = [1, 2, 3, 4, 5] as const;
@@ -147,6 +148,7 @@ function PlanInputs({
   const [error, setError] = useState<SaveError>(null);
   const [failure, setFailure] = useState<ErrorShown | null>(null);
   useErrorShown(error ? failure : null);
+  const forgetPlanCopy = useForgetPlanCopy();
   const [after, setAfter] = useState<ApiAssessment | null>(null);
   const online = useOnline();
 
@@ -169,6 +171,7 @@ function PlanInputs({
           body: { answers, source: 'plan_inputs', baseVersion: edit.version },
         }),
       );
+      forgetPlanCopy();
       setAfter(res.assessment);
     } catch (e) {
       setFailure(isOffline(e) ? NETWORK_ERROR : errorShownOf(e));
