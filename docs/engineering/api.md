@@ -206,7 +206,7 @@ Every `/admin/*` route needs IAP. "Sign-in" is the lowest staff role the route t
 | `POST /admin/privacy/requests/{id}/notes` | Support | 201 | 400, 401, 403, 404 | 404 `not_found` |
 | `POST /admin/coins/adjust` | Admin | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `insufficient_coins`, `idempotency_key_reused` |
 | `GET /admin/referrals/review` | Viewer | 200 | 400, 401, 403 | — |
-| `POST /admin/referrals/{id}/decision` | Support | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `referral_not_pending` |
+| `POST /admin/referrals/{id}/decision` | Support (reject), Admin (approve) | 200 | 400, 401, 403, 404, 409 | 404 `not_found`; 409 `referral_not_pending` |
 | `GET /admin/config` | Viewer | 200 | 401, 403, 503 | 503 `config_unavailable` |
 | `PUT /admin/config` | Admin | 200 | 400, 401, 403, 409, 503 | 403 also for a locked key; 409 `version_conflict`; 503 `config_unavailable` |
 | `GET /admin/config/versions` | Viewer | 200 | 400, 401, 403 | — |

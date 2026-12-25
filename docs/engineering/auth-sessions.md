@@ -305,7 +305,7 @@ Staff browser          HTTPS LB (admin.paisaroll.com)       IAP                 
 | Role | Can |
 |---|---|
 | `viewer` | Search users, see masked profiles, read the audit log |
-| `support` | Viewer, plus: reveal a phone number with a written reason, revoke sessions, unlock OTP, work the privacy queue, decide referrals |
+| `support` | Viewer, plus: reveal a phone number with a written reason, revoke sessions, unlock OTP, work the privacy queue, reject a held referral (only an admin approves one: engine-spec §12.5) |
 | `admin` | Support, plus: adjust coins, publish config and content, manage staff |
 
 **Protecting access.** Nobody can change their own row (`403`), and a change that would leave no active admin is `409 last_admin`. A role change or a switch-off counts from the person's next request, because the role is read from `staff_users` each time. `admin-privileges.test.ts` takes every write from the admin OpenAPI document and checks its audit row, so a new write fails until it has one there.

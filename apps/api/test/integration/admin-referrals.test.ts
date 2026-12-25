@@ -152,9 +152,9 @@ describe('A-07 GET /admin/referrals/review', () => {
 describe('A-07 POST /admin/referrals/{id}/decision', () => {
   it('approves through the referral module: 100 coins to the referrer and one audit row', async () => {
     const r = await referral();
-    const support = await h.addStaff('support');
+    const admin = await h.addStaff('admin');
 
-    const res = await decide(support, r.id, { decision: 'approve' });
+    const res = await decide(admin, r.id, { decision: 'approve' });
 
     expectContract(res, decideReferral, 200);
     expect(res.body).toEqual({
@@ -170,13 +170,13 @@ describe('A-07 POST /admin/referrals/{id}/decision', () => {
     expect(earns).toHaveLength(1);
     expect(earns[0]).toMatchObject({ coins: 100, ref: r.id });
     const [row] = await h.db.select().from(schema.referrals).where(eq(schema.referrals.id, r.id));
-    expect(row).toMatchObject({ reviewedBy: `staff:${support.id}`, reviewReason: REASON });
+    expect(row).toMatchObject({ reviewedBy: `staff:${admin.id}`, reviewReason: REASON });
 
     const audit = await h.auditRows('referral.decide');
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
       actorType: 'staff',
-      actor: support.id,
+      actor: admin.id,
       targetUserId: r.referrer,
       reason: REASON,
       details: {
@@ -195,9 +195,9 @@ describe('A-07 POST /admin/referrals/{id}/decision', () => {
   it('approves without coins when the month already has 5 rewards (monthly cap)', async () => {
     const r = await referral();
     await rewardsThisMonth(r.referrer, 5);
-    const support = await h.addStaff('support');
+    const admin = await h.addStaff('admin');
 
-    const res = await decide(support, r.id, { decision: 'approve' });
+    const res = await decide(admin, r.id, { decision: 'approve' });
 
     expectContract(res, decideReferral, 200);
     expect(res.body.status).toBe('approved');
@@ -205,6 +205,21 @@ describe('A-07 POST /admin/referrals/{id}/decision', () => {
     expect(res.body.referrerMonthCount).toBe(5);
     expect(await referralEarns(r.referrer)).toHaveLength(5);
     expect(await h.auditRows('referral.decide')).toHaveLength(1);
+  });
+
+  it('lets support reject, but only an admin approve (decision J5)', async () => {
+    const r = await referral();
+    const support = await h.addStaff('support');
+
+    const refused = await decide(support, r.id, { decision: 'approve' });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.code).toBe('forbidden');
+    const [row] = await h.db.select().from(schema.referrals).where(eq(schema.referrals.id, r.id));
+    expect(row).toMatchObject({ status: 'pending_review', reviewedBy: null });
+    expect(await referralEarns(r.referrer)).toHaveLength(0);
+    expect(await h.auditRows('referral.decide')).toHaveLength(0);
+
+    expect((await decide(support, r.id, { decision: 'reject' })).status).toBe(200);
   });
 
   it('rejects with a reason and pays nothing', async () => {
