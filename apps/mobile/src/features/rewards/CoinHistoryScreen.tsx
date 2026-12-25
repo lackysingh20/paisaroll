@@ -6,6 +6,7 @@
  */
 import {
   CoinGlyph,
+  AnimatedList,
   Loaded,
   Button,
   EmptyState,
@@ -57,8 +58,13 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
     }
   }
 
-  return (
-    <Screen edges={['top', 'left', 'right', 'bottom']}>
+  const ready = state.kind === 'ready' ? state.data : null;
+  const items: Item[] = ready
+    ? [...held.map((pending) => ({ pending })), ...ready.entries.map((entry) => ({ entry }))]
+    : [];
+
+  const header = (
+    <View style={[styles.top, items.length > 0 && styles.beforeRows]}>
       <View style={styles.header}>
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('history.title')}
@@ -83,7 +89,7 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
             />
           </View>
         ) : null}
-        {state.kind === 'ready' && state.data.entries.length === 0 && held.length === 0 ? (
+        {ready && items.length === 0 ? (
           <EmptyState
             icon="history"
             art={emptyArt.coins}
@@ -91,36 +97,55 @@ export function CoinHistoryScreen({ now = Date.now }: { now?: () => number }) {
             body={t('history.emptyBody')}
           />
         ) : null}
-        {state.kind === 'ready' && (state.data.entries.length > 0 || held.length > 0) ? (
-          <View style={styles.section}>
-            {state.offline ? <StatusText color="text.2" text={t('offlineList')} /> : null}
-            <View>
-              {held.map((p) => (
-                <PendingRow key={p.id} item={p} today={today} />
-              ))}
-              {state.data.entries.map((e) => (
-                <EntryRow key={e.id} entry={e} today={today} />
-              ))}
-            </View>
-            {problem ? <StatusText tone="error" text={problem} /> : null}
-            {state.data.nextCursor ? (
-              <Button
-                variant="secondary"
-                label={t('history.more')}
-                disabled={loadingMore}
-                onPress={() => {
-                  if (state.data.nextCursor) void more(state.data.entries, state.data.nextCursor);
-                }}
-                testID="rewards-history-more"
-              />
-            ) : null}
-          </View>
+        {state.kind === 'ready' && state.offline && items.length > 0 ? (
+          <StatusText color="text.2" text={t('offlineList')} />
         ) : null}
-        {state.kind === 'ready' ? <Disclaimer text={t('disclaimer')} /> : null}
       </Loaded>
+    </View>
+  );
+  const footer = ready ? (
+    <View style={styles.bottom}>
+      {problem ? <StatusText tone="error" text={problem} /> : null}
+      {ready.nextCursor ? (
+        <Button
+          variant="secondary"
+          label={t('history.more')}
+          disabled={loadingMore}
+          onPress={() => {
+            if (ready.nextCursor) void more(ready.entries, ready.nextCursor);
+          }}
+          testID="rewards-history-more"
+        />
+      ) : null}
+      <Disclaimer text={t('disclaimer')} />
+    </View>
+  ) : undefined;
+
+  return (
+    <Screen edges={['top', 'left', 'right', 'bottom']} scroll={false} contentStyle={styles.screen}>
+      <AnimatedList
+        items={items}
+        keyOf={keyOf}
+        // Rows only come in pages: each just appears.
+        listKey={String(items.length)}
+        loading={state.kind === 'loading'}
+        header={header}
+        footer={footer}
+        contentContainerStyle={styles.content}
+        renderItem={(item) =>
+          'pending' in item ? (
+            <PendingRow item={item.pending} today={today} />
+          ) : (
+            <EntryRow entry={item.entry} today={today} />
+          )
+        }
+      />
     </Screen>
   );
 }
+
+type Item = { pending: PendingCoin } | { entry: CoinEntry };
+const keyOf = (item: Item) => ('pending' in item ? `pending-${item.pending.id}` : item.entry.id);
 
 function EntryRow({ entry, today }: { entry: CoinEntry; today: string }) {
   const { t } = useTranslation(REWARDS);
@@ -208,6 +233,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   section: { gap: 16 },
+  // The list scrolls instead of the Screen, with the Screen's own padding and gap.
+  screen: { padding: 0 },
+  content: { flexGrow: 1, padding: 16 },
+  top: { gap: 24 },
+  beforeRows: { marginBottom: 16 },
+  bottom: { gap: 16, marginTop: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
