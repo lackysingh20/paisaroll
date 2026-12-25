@@ -58,8 +58,8 @@ App                         api (/auth/otp/send)                      Postgres  
 The request and response follow `SendOtpRequest` / `SendOtpResponse` in `packages/contracts`. `purpose` is `login`, `export`, `delete` or `phone_change`; anything but `login` needs a signed-in user (contract).
 
 - **No account enumeration.** The response is the same whether or not the number already has an account. Whether the user is new comes back only after a correct code (§2.3) (**Proposed**).
-- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; see the outage exception in [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)). The web deletion page (`/web/privacy/delete/otp`) is the exception: it sends only to numbers with an account, so it logs `otp_send_failed` and still answers `202`; a `503` there would say the number has one.
-- **Delivery reports** from MSG91 are recorded against the request ID (with no phone number) for the OTP delivery metric ([observability §3](observability.md#3-metrics-and-slos)).
+- **Provider timeouts.** The send call has a short timeout (**Proposed:** 5 s). A provider error returns a retryable error (**Proposed** `503 otp_send_failed`; the contract doesn't list `503` yet, §13). A failed send still counts against the number's limit, so retries can't be used to pump SMS (**Proposed**; there is no exception for an outage, see [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)). The web deletion page (`/web/privacy/delete/otp`) is the exception: it sends only to numbers with an account, so it logs `otp_send_failed` and still answers `202`; a `503` there would say the number has one.
+- **Delivery reports** from MSG91 are **not built**: the api receives none, so it knows only that MSG91 accepted a code. They would be recorded against the request ID (with no phone number) for the OTP delivery metric ([observability §3](observability.md#3-metrics-and-slos)).
 
 ### 2.3 Verify
 
@@ -102,7 +102,7 @@ SH §4.2 allows at most 3 sends in 10 minutes and offers WhatsApp "after 2nd res
 | 2nd resend | 3 (SMS **or** WhatsApp) | Choice: "Send SMS again" or "Get on WhatsApp" |
 | After that | limit reached | "You've asked for a few codes already. Try again in N minutes."; at the daily limit, "Try again tomorrow, or contact support." (conflict-log 107 K2) |
 
-WhatsApp uses an authentication template on the WhatsApp Business Platform (plan §6; research §4). If WhatsApp is the only channel that works, operators can make it the first channel ([otp-provider-outage](runbooks/otp-provider-outage.md)).
+WhatsApp uses an authentication template on the WhatsApp Business Platform (plan §6; research §4). Operators can't make it the first channel: no such switch is built ([otp-provider-outage §8](runbooks/otp-provider-outage.md#8-not-built)). The app doesn't follow the table above yet: it offers WhatsApp only after the 3rd send, which the api then refuses ([§4](runbooks/otp-provider-outage.md#4-act)).
 
 ### 2.5 Rate limits and lockouts
 
@@ -369,7 +369,7 @@ Tests are in `apps/api/test/integration` unless a path is given (`unit/` is `app
 | T10 | Forged IAP header or direct call to admin-api | Admin takeover | LB-only ingress; IAP on backend and Cloud Run; ES256 verification with audience check (§8) | `unit/admin-iap.test.ts`, `admin-authz.test.ts` (every admin route); ingress and IAP in `unit/edge-terraform.test.ts` |
 | T11 | Staff misuse | Privacy breach | Roles, masked data, reason-logged reveal, `audit_log` | `admin-privileges.test.ts` (every admin write in the OpenAPI document leaves one audit row with no phone number, email or name), `admin-authz.test.ts` (roles), `admin-users.test.ts` (masking, audit rows), `admin-reveal-field.test.ts`, `admin-reveal-limit.test.ts` |
 | T12 | Secrets in logs or crash reports | Leak | Pino redaction; Sentry scrubbing; no bodies logged | `log-privacy.test.ts`, `unit/log-fields.test.ts`, `redaction.test.ts`; Sentry on the phone in `apps/mobile/src/core/telemetry/scrub.test.ts` |
-| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback; existing sessions keep working | WhatsApp: `otp.test.ts`, `unit/providers.test.ts`. **Mitigated, untested:** sessions keep working because refresh never calls the provider (`apps/api/src/modules/auth/routes.ts`, read); no test takes the provider down. Drill: [otp-provider-outage](runbooks/otp-provider-outage.md) |
+| T13 | OTP provider down | Nobody can sign in | WhatsApp fallback (the api allows it, but the app doesn't offer it in time: [otp-provider-outage §4](runbooks/otp-provider-outage.md#4-act)); existing sessions keep working | WhatsApp: `otp.test.ts`, `unit/providers.test.ts`. **Mitigated, untested:** sessions keep working because refresh never calls the provider (`apps/api/src/modules/auth/routes.ts`, read); no test takes the provider down. Drill: [otp-provider-outage](runbooks/otp-provider-outage.md) |
 | T14 | Signing key leak | Forged tokens | Key readable only by `run-api`; rotation by new secret version; revoke all sessions if leaked | `unit/jwt.test.ts` (another key is refused; the previous key works during a rotation), `token-attacks.test.ts` (no algorithm, or another one, is refused; both keys on real routes during a rotation), `unit/edge-terraform.test.ts` (only `run-api` reads it). **Mitigated, untested:** signing everyone out is a runbook step, for a drill |
 
 ## 12. Tests this spec requires
