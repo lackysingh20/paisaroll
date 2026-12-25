@@ -239,6 +239,8 @@ Why last-writer-wins is enough: there is one human author and one active device,
 
 **Clock correction (Proposed).** Device clocks can be wrong. Each push carries `clientTime` (the device clock at send). The server computes `skew = serverReceiveTime − clientTime` and stores `occurred_at_corrected = occurredAt + skew`, clamped to the last 35 days and never later than the receive time. This is correct as long as the user did not change the clock between saving and sending.
 
+On the phone, the money card adds the entries saved after the summary it holds. When the phone's clock is more than 2 minutes off (**Proposed**), the summary's times are moved to the phone's clock first, so an entry counts once in ₹ a day and Lifestyle left. An offline copy from a cycle that has ended shows its last amounts with 1 day to salary.
+
 **Entry date window.** SH §10.5 lets the user pick any date in the current cycle; conflict-log 63 (owner, 2026-12-06) also allows the cycle that just closed, for 7 days after its close.
 
 | `entryDate` | Server rule |
