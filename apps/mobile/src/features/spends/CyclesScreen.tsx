@@ -32,12 +32,14 @@ import {
 
 import { istToday } from './model/dates';
 import { SPENDS } from './strings';
+import { useMore } from './data/pages';
 import { useDateLabels } from './ui/labels';
+import { MoreRows } from './ui/MoreRows';
 
 type Cycle = components['schemas']['Cycle'];
 type State =
   | { kind: 'loading' }
-  | { kind: 'ready'; cycles: Cycle[] }
+  | { kind: 'ready'; cycles: Cycle[]; nextCursor: string | null }
   | { kind: 'offline' }
   | { kind: 'error'; failure: ErrorShown };
 
@@ -59,12 +61,8 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
   useEffect(() => {
     let active = true;
     unwrap(api.GET('/cycles')).then(
-      ({ cycles }) =>
-        active &&
-        setState({
-          kind: 'ready',
-          cycles: [...cycles].sort((a, b) => (a.start < b.start ? 1 : -1)),
-        }),
+      ({ cycles, nextCursor }) =>
+        active && setState({ kind: 'ready', cycles: newestFirst(cycles), nextCursor }),
       (e: unknown) =>
         active &&
         setState(
@@ -78,8 +76,18 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
     };
   }, [api, attempt]);
 
+  const cursor = state.kind === 'ready' ? state.nextCursor : null;
+  const { more, loadMore, nearEnd } = useMore(!!cursor, async () => {
+    const next = await unwrap(api.GET('/cycles', { params: { query: { cursor: cursor! } } }));
+    setState((s) =>
+      s.kind === 'ready'
+        ? { ...next, kind: 'ready', cycles: newestFirst([...s.cycles, ...next.cycles]) }
+        : s,
+    );
+  });
+
   return (
-    <Screen edges={['top', 'left', 'right', 'bottom']}>
+    <Screen edges={['top', 'left', 'right', 'bottom']} onNearEnd={nearEnd}>
       <View style={styles.header}>
         <Text variant="title2" accessibilityRole="header" style={styles.flex}>
           {t('cycles.title')}
@@ -149,9 +157,21 @@ export function CyclesScreen({ now = Date.now }: { now?: () => number }) {
           </View>
         ) : null}
       </Loaded>
+      <MoreRows
+        more={more}
+        loadMore={loadMore}
+        words={{
+          offline: t('cycles.offline'),
+          error: t('cycles.error'),
+          retry: t('cycles.retry'),
+        }}
+        testID="cycles-more"
+      />
     </Screen>
   );
 }
+
+const newestFirst = (cycles: Cycle[]) => [...cycles].sort((a, b) => (a.start < b.start ? 1 : -1));
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },

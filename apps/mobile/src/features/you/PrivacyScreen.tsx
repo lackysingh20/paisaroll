@@ -28,6 +28,7 @@ import { unwrap } from '@/core/api';
 import { consentVersion, useAppConfig } from '@/core/config';
 import { useSession } from '@/core/session/SessionProvider';
 import { useTelemetry } from '@/core/telemetry';
+import { MoreRows } from '@/features/spends/ui/MoreRows';
 
 import {
   useConsents,
@@ -115,12 +116,9 @@ export function PrivacyScreen() {
     setProblem(null);
     try {
       await unwrap(api.DELETE('/statements/{id}/data', { params: { path: { id: statement.id } } }));
-      if (statements.state.kind === 'ready')
-        statements.set(
-          statements.state.data.map((s) =>
-            s.id === statement.id ? { ...s, status: 'data_deleted' } : s,
-          ),
-        );
+      statements.update((records) =>
+        records.map((s) => (s.id === statement.id ? { ...s, status: 'data_deleted' } : s)),
+      );
       showToast(t('privacy.statementDeleted'));
     } catch (e) {
       setProblem(writeError(e));
@@ -135,6 +133,7 @@ export function PrivacyScreen() {
     <SubScreen
       title={t('privacy.title')}
       testID="privacy-screen"
+      onNearEnd={statements.nearEnd}
       overlay={
         <>
           <ConfirmSheet
@@ -226,6 +225,12 @@ export function PrivacyScreen() {
           onDelete={setDeleting}
         />
       </Loaded>
+      <MoreRows
+        more={statements.more}
+        loadMore={statements.loadMore}
+        words={{ offline: t('offlineNoCopy'), error: t('error'), retry: t('retry') }}
+        testID="privacy-statements-more"
+      />
 
       <SectionHeader title={t('privacy.yourDataHeader')} />
       <View>

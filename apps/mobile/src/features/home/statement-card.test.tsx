@@ -236,6 +236,21 @@ describe('P-Home statement suggestion (I05)', () => {
     expect(statementSuggestionShown(USER)).toBeUndefined();
   });
 
+  // The list comes a page at a time (contract listStatements).
+  it('a statement uploaded on a later page: no card', async () => {
+    const pages = [
+      { statements: [{ ...STATEMENT, status: 'failed' }], nextCursor: 'c1' },
+      { statements: [STATEMENT], nextCursor: null },
+    ];
+    let asked = 0;
+    await open(
+      home({ 'GET /statements': async () => ({ status: 200, body: pages[asked++ % 2] }) }),
+    );
+    await settle();
+    expect(asked).toBeGreaterThan(1);
+    expect(screen.queryByTestId(CARD)).toBeNull();
+  });
+
   it('an upload that failed still leaves the gap: shows the card', async () => {
     const failed = { status: 200, body: { statements: [{ ...STATEMENT, status: 'failed' }] } };
     await open(home({ 'GET /statements': failed }));

@@ -4,7 +4,8 @@
  */
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
-import { ApiError, unwrap, type components } from '@/core/api';
+import { ApiError, unwrap, type ApiClient, type components } from '@/core/api';
+import { usePages, type Page } from '@/features/spends/data/pages';
 import { memoryCache, useRemote } from '@/features/spends/data/remote';
 
 export type Me = components['schemas']['Me'];
@@ -46,12 +47,16 @@ export function useNotificationPrefs() {
   );
 }
 
+export const statementsPage = (api: ApiClient, cursor?: string): Promise<Page<StatementRecord>> =>
+  unwrap(api.GET('/statements', { params: { query: { cursor } } })).then((r) => ({
+    rows: r.statements,
+    nextCursor: r.nextCursor,
+  }));
+const statementId = (statement: StatementRecord) => statement.id;
+
+/** P-Privacy's list, a page at a time as the member scrolls. */
 export function useStatements() {
-  return useRemote(
-    'statements',
-    (api) => unwrap(api.GET('/statements')).then((r) => r.statements),
-    statementsCache,
-  );
+  return usePages('statements', statementsPage, statementId, statementsCache);
 }
 
 export function useReferrals() {
