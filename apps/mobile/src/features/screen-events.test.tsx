@@ -505,6 +505,17 @@ describe('the notification prompt', () => {
     expect(sent('notification_permission_prompted')).toEqual([{ context: 'first_spend' }]);
     expect(sent('notification_permission_result')).toEqual([{ granted: false }]);
   });
+
+  it('neither, when the phone shows no prompt (it was allowed before)', async () => {
+    jest
+      .mocked(getPermissionsAsync)
+      .mockResolvedValue({ granted: true, canAskAgain: true } as never);
+    jest.mocked(requestPermissionsAsync).mockResolvedValue({ granted: true } as never);
+    await turnOn();
+    expect(requestPermissionsAsync).toHaveBeenCalled();
+    expect(sent('notification_permission_prompted')).toEqual([]);
+    expect(sent('notification_permission_result')).toEqual([]);
+  });
 });
 
 describe('what every event says about the member (events.md §2)', () => {
