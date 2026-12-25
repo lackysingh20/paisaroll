@@ -93,9 +93,14 @@ const JOBS: Record<
       return steps;
     },
   },
-  // A year on: a Monday, when a week's coins run out for two members in three.
+  // The first Monday a year after the seed's first coins (12 closed cycles): a week's coins run out
+  // for two members in three. The nights before it come first, as the job would have run on them.
   'coin-expiry': {
-    at: '2027-09-13T02:00',
+    at: '2027-01-04T02:00',
+    prepare: () => {
+      clock.set('2027-01-03T02:00:00+05:30');
+      return expireCoins(jobDeps, atOnce);
+    },
     run: async () => ({
       ...(await expireCoins(jobDeps, atOnce)),
       pushes: await scheduleCoinExpiryPushes(jobDeps, atOnce),

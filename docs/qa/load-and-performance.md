@@ -431,7 +431,7 @@ Day five, the same kind of database with 4 closed cycles for each member, nothin
 | `salary-credit`, 32,250 paid on the 1st | 30 min, 00:05 | about 11 min | about 6 min | 2 | 327 MB |
 | `privacy-requests`: 100 erasures, 100 exports, 200 analytics withdrawals and the purges | 1 hour | 80 s | not changed | 1 of its 2 | 264 MB |
 
-`weekly-checkin`, `bill-reminders` and `privacy-requests` ran in full. `coin-expiry` ran in full for 39,000 of a Monday's 67,000 members, and the rest is added at its sampled rate. The others are 25-second samples of the full database.
+`weekly-checkin`, `bill-reminders` and `privacy-requests` ran in full. `coin-expiry` ran in full for 39,000 of a Monday's 67,000 members, and the rest is added at its sampled rate. The others are 25-second samples of the full database. All of them have since [run in full](#every-job-run-to-the-end).
 
 - **The reminder was the worst.** The dispatcher waited for the push service's answer for one member before it took the next, so by 22:00 about 19,000 of 100,000 would have had their reminder. It now has 50 under way (**PROPOSED**; Expo allows 600 a second for a project). It holds no database connection while it waits.
 - **A run no longer sends after 22:00.** It checked the time once, at its start, so a run that began at 21:55 could go on sending into quiet hours. It now checks for each member.
@@ -463,6 +463,26 @@ The job has 30 minutes. On this database the old code would have been killed bef
 - **The cards are the same.** For 4,000 members, old and new code wrote identical cards and pushes.
 - **What is left:** a year of streak days is read again for each member (12 ms), and each check-in still waits for about 28 answers.
 - **Guards:** `checkin-queries.test.ts` allows 28 queries, and `recent-entries.test.ts` fails if either read goes through the whole history again.
+
+### Every job, run to the end
+
+2026-12-25, to replace the estimates above: every job from start to finish on the heavier database of the [check-in runs](#weekly-check-in-in-half-the-time) (12 closed cycles, about 2 ms added to every answer), with that work's faster queries, one job at a time and nothing else running.
+
+| Job | Its time | Day five | Full run | Did | Connections | Memory |
+|---|---|---|---|---|---|---|
+| `weekly-checkin`, with its pushes | 30 min | 24.6 min, in full | **19.7 min** | 100,000 check-ins and pushes | 8 | 483 MB |
+| `coin-expiry`, with its pushes, a Monday | 30 min | about 15 min | **17.2 min** | 63,000 members' coins expired, 151,000 notices planned | 2 | 497 MB |
+| `notifications-dispatch`, everybody's 21:00 reminder | by 22:00 | about 14 min | **17.0 min** | 116,400 pushes: the reminders and that day's 16,400 bill pushes | 4, with 50 members under way | 331 MB |
+| `bill-reminders` | 30 min | 7.9 min, in full | **9.1 min** | 16,400 pushes | 2 | 342 MB |
+| `salary-credit`, paid on the 1st | 30 min | about 6 min | **6.5 min** | 32,250 members | 2 | 337 MB |
+| `nudges`, everybody at 21:00 | 15 min | about 6 min | **5.9 min** | 100,000 planned | 4 | 293 MB |
+| `privacy-requests` | 1 hour | 80 s, in full | **108 s** | 100 erasures, 100 exports, 200 analytics withdrawals and the purges | 1 of its 2 | 368 MB |
+
+- **Every job fits its time.** The estimates were right to within a few minutes, and the two databases differ, so the columns don't compare exactly.
+- **`coin-expiry` is a little worse here than on a real Monday:** no night before it had planned the 30-day notices, so it planned six days of them.
+- **The reminder reaches the last member at 21:17** when everybody keeps the default time. From 21:45, the latest a member can choose, it would run past quiet hours, as before.
+- **A long gap in `coin-expiry` takes hours to clear.** It writes one row for each group of coins that ran out, one at a time: 11,300 members with nine months of them, 75 each, took 19 minutes. A missed night or week is nothing (five weeks, 596,000 rows, took 3 minutes with 8 connections and no added delay). If it ever stops for months, run it with more connections or expect several nights.
+- **Not measured, as before:** Cloud SQL's real network time and disk, and Expo's own answer time.
 
 ### The purges
 
