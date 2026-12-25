@@ -33,9 +33,22 @@ tags:
 - tapOn:
     id: quiz-selfHealth-no
 # The answer really changed, so a lost tap fails here rather than as "the field is still there".
-- assertVisible:
-    id: quiz-selfHealth-no
-    checked: true
+# Android reads the chip's checked state; on iOS Maestro doesn't, and the radio's state is in its
+# value ("radio button, checked"), as in J4 preselected category (iOS run 51671673982).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: quiz-selfHealth-no
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: quiz-selfHealth-no
+          text: 'radio button, checked'
 - scrollUntilVisible:
     element:
       id: quiz-next
