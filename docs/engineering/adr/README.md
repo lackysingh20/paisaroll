@@ -51,6 +51,7 @@ Rules:
 | [0200](0200-sign-in-sessions-and-keys.md) | Sign-in, sessions and key handling in the api | Accepted (owner decisions 1–4, 2026-12-06); the rest are WS2 decisions awaiting orchestrator review | WS2 |
 | [0201](0201-database-tls-and-key-pinning.md) | Database TLS verification and pinned phone keys | Proposed (WS2), 2026-12-10 | WS2 |
 | [0202](0202-data-export-storage-and-links.md) | Data export storage and download links | Proposed (WS2), 2026-12-14; format and transport per the owner's Q2 ruling of 2026-12-10 | WS2 |
+| [0203](../../decisions/0203-server-side-error-reporting.md) | PROPOSED: server-side error reporting | Proposed, 2026-12-25 | WS2 |
 | [0300](0300-mobile-i18n-i18next.md) | Mobile i18n with i18next | Accepted (owner), 2026-12-05 | WS3 |
 | [0301](0301-plus-jakarta-sans-font-package.md) | Plus Jakarta Sans from @expo-google-fonts, embedded at build time | Accepted (owner), 2026-12-05 | WS3 |
 | [0302](0302-mobile-test-and-lint-tooling.md) | Mobile and UI test, lint and haptics tooling | Accepted | WS3 |
