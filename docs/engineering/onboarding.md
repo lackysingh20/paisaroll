@@ -1,6 +1,6 @@
 # From a fresh computer to a green gate
 
-_For a new developer. Follow it top to bottom; every command runs from the repo root unless it says otherwise. At the end, every check CI runs on the code has passed on your computer. Written from a real first set-up on Linux, 2026-12-24, and its install steps run again in an empty Ubuntu 24.04 on 2026-12-26; not yet tried on a Mac or on Windows. What should differ on a Mac is in [§6](#6-on-a-mac)._
+_For a new developer. Follow it top to bottom; every command runs from the repo root unless it says otherwise. At the end, every check CI runs on the code has passed on your computer. Written from a real first set-up on Linux, 2026-12-24, and its install steps run again in an empty Ubuntu 24.04 on 2026-12-26; not yet tried on a Mac or on Windows. What should differ there is in [§6](#6-on-a-mac) and [§7](#7-on-windows)._
 
 ## 1. Install the tools
 
@@ -72,6 +72,9 @@ The last one should print "No schema changes" and list no files. The rest of CI 
 |---|---|---|
 | The api's tests stop with "Could not find a working container runtime strategy" | Docker isn't running | Start it, check with `docker info`, run again |
 | One api test file times out: `production-settings.test.ts` or `admin-export-wiring.test.ts` | A busy computer. Both start real processes | Run it again on its own. If it fails twice, it's real |
+| The engine's `invariants.test.ts` stops with "Test timed out in 5000ms" | A busy computer: Turborepo runs every package at once | Run it with `--concurrency=2`. The file passes on its own |
+| The last lines are a mobile build error (`ENOENT … dist/metadata.json`) | Another task failed first, and Turborepo stopped the rest | Look for the first `FAIL` higher up, or run again with `--continue` |
+| The local stack stops with "address already in use" on port 54320 | Another connection held that port for a moment | Run it again, or set `PG_PORT` to a port below 32768 |
 | `nvm install` says no version was given | It reads `.nvmrc`, which is in the repo | `nvm install 24`, or run it inside the repo |
 | Turborepo stops with "Exec format error" | The `pnpm` found first on your PATH is not the one Corepack installs | `which pnpm`: it should sit beside `node`. Remove the other one, or put Node's folder first |
 | The tests can't start their clean-up container ("ryuk") | Some locked-down or cloud machines refuse it | Put `TESTCONTAINERS_RYUK_DISABLED=true` before the command, and remove leftover Postgres containers yourself |
@@ -111,3 +114,32 @@ _Nobody has followed this page on a Mac yet. This list comes from the lockfiles,
 - **`openssl`:** macOS ships LibreSSL instead. One api test calls it (`app-attest.test.ts`), and passed with LibreSSL 3.3.6 on Linux.
 
 **One more thing that can go wrong:** on a Mac moved from Intel to an Apple chip, old Intel copies of Node or pnpm can stay in `/usr/local/bin`. macOS then says "Bad CPU type in executable", or runs them in translation and `pnpm install` fetches Intel packages. `node -p process.arch` should print `arm64`. Homebrew on an Apple chip uses `/opt/homebrew/bin`.
+
+## 7. On Windows
+
+_Nobody has followed this page on Windows yet. This list comes from the lockfiles, the scripts and the tools' own pages, read on 2026-12-25. If a step fails, correct it here._
+
+**Work inside WSL2** (Ubuntu running in Windows), not in PowerShell or Git Bash. In the Ubuntu terminal, §1 to §3 are the Ubuntu steps. Plain Windows doesn't work: CI and the scripts are written for Linux, and nine of the checks in `e2e/sweeps/` compare file paths in a way that never matches a Windows path. They would check nothing, print nothing and look like a pass.
+
+**These steps differ from Ubuntu:**
+
+| Step | On Windows | Why |
+|---|---|---|
+| Which Windows | Windows 11 23H2 or later, or Windows 10 22H2, with virtualization switched on in the BIOS. 16 GB of memory (PROPOSED: not measured) | [Docker Desktop's requirements](https://docs.docker.com/desktop/setup/install/windows-install/). WSL gets [half of the computer's memory](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#main-wsl-settings) unless you change it, and the gate needs about 8 GB |
+| Ubuntu | In PowerShell as administrator, run `wsl --install`, then restart. `wsl -l -v` should show version 2 | It [installs WSL2 and Ubuntu](https://learn.microsoft.com/en-us/windows/wsl/install) |
+| More memory for WSL | In **WSL Settings** (Start menu), raise the memory, then run `wsl --shutdown` in PowerShell | A new limit only applies after WSL restarts |
+| Where the code goes | Clone in Ubuntu's own folders, such as `~/paisaroll`. Not under `/mnt/c` | `/mnt/c` is the Windows disk. It is [slower from Ubuntu](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems), and ignores capital letters in file names |
+| Node, pnpm and uv | Install them inside Ubuntu, even if Windows has them. `which node pnpm uv` should show no path that starts with `/mnt/c` | WSL adds the Windows programs to Ubuntu's PATH, so a Windows copy can be picked up by mistake |
+| Docker | Install [Docker Desktop](https://docs.docker.com/desktop/features/wsl/) on Windows with the WSL 2 engine, and check that your Ubuntu is on in Settings → Resources → WSL Integration. If Ubuntu already has its own Docker Engine, remove it first | Docker says the two can conflict. `docker info` should then work in the Ubuntu terminal |
+| Signing in to GitHub, to push | Install Git for Windows as well, then set up its credential manager for Ubuntu as [Microsoft describes](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-git#git-credential-manager-setup). An SSH key made in Ubuntu also works | The two Gits keep separate settings |
+| Editor | VS Code on Windows with its WSL extension. Run `code .` in the repo, in Ubuntu | The editor's lint and types then use Ubuntu's Node and packages |
+| Android emulator, for the app only | Run it on Windows, from Android Studio, with **Windows Hypervisor Platform** on in "Turn Windows features on or off" | Google says a fast emulator [can't run inside another virtual machine](https://developer.android.com/studio/run/emulator-acceleration#restrictions), and WSL2 is one |
+| Building the app from Ubuntu for that emulator | **Not worked out yet.** Expo's [WSL page](https://github.com/expo/fyi/blob/main/wsl.md) covers a real phone but no emulator. Until someone has tried it, use a phone, or the Android nightly | `expo run:android` in Ubuntu must reach the emulator through `adb` on Windows |
+| iOS | Not possible. Use a Mac, or the iOS nightly | Apple's tools run only on macOS |
+
+**These steps are the same:**
+
+- Everything in §2 and every command in §3, typed in the Ubuntu terminal.
+- **The parser:** `uv.lock` has ready-made Linux builds of `cryptography` and `pikepdf`, so nothing is built from source.
+- **Line endings:** `.gitattributes` asks for Linux line endings everywhere, so Git for Windows doesn't change them.
+- **Local stack:** the README's `localhost` addresses also open in a browser on Windows.
