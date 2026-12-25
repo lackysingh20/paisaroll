@@ -28,6 +28,8 @@ export const MAX_BATCH = 100;
 export const PAGE_SIZE = 500;
 export const BACKOFF_BASE_MS = 2_000;
 export const BACKOFF_CAP_MS = 5 * 60_000;
+/** The longest wait a server can ask for: a mistaken Retry-After must not switch sync off. */
+export const RETRY_AFTER_CAP_MS = 24 * 60 * 60_000;
 /** Consecutive 5xx answers to one batch before it is split to find a poison event. */
 export const POISON_AFTER = 5;
 /** CL 95: a deposit reaching the server later than this after it was saved is a background one. */
@@ -151,8 +153,9 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
   function backoff(after?: number | null): SyncOutcome {
     failures += 1;
     noAnswer = false;
-    const delay =
-      after ?? Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
+    const own = Math.floor(random() * Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** failures));
+    // Never sooner than the server asked, nor than the back-off: `Retry-After: 0` would be a loop.
+    const delay = Math.max(own, Math.min(after ?? 0, RETRY_AFTER_CAP_MS));
     waitFrom = now();
     retryAt = waitFrom + delay;
     return { state: 'waiting', retryAt };
@@ -536,7 +539,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
       db.update(syncMeta)
         .set({ ...(full ? {} : at), lastPullOkAt: now() })
         .run();
-      succeeded();
+      // A page of a full pull is no progress until all of it is in: that starts over after a failure.
+      if (!full) succeeded();
       store.notify();
       if (!data.hasMore) return { state: 'done' };
     }
@@ -622,6 +626,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     if (deposited.state !== 'done') return deposited;
     const pulled = await pull();
     if (pulled.state !== 'done') return pulled;
+    succeeded();
     // A resync during the pull may have queued events: push them now.
     return nextBatch().length > 0 ? push() : pulled;
   }

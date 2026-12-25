@@ -278,7 +278,7 @@ Server side (**Proposed**):
 
 **One loop at a time.** A mutex allows one sync loop per app; it pushes, then pulls until `hasMore` is false.
 
-**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins. Reset after a success. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values), counted until the whole answer has been read, so one that starts and then stalls times out too. The statement upload has 60 s, counted the same way.
+**Backoff.** Exponential with full jitter: wait a random time between 0 and `min(5 min, 2 s × 2^attempt)`. `Retry-After` always wins, with two limits: `0` or a time that has passed waits out the back-off, and nothing waits longer than 24 hours (**Proposed**). Reset after a success; a page of a full resync is not one until the whole resync is in. If the phone's clock is put back while it waits, the wait ends. Request timeout 15 s (**Proposed** values), counted until the whole answer has been read, so one that starts and then stalls times out too. The statement upload has 60 s, counted the same way.
 
 When the last request got no answer (network error or timeout), the wait ends early if the connection returns, the phone moves to another kind of network (Wi-Fi to mobile data, which never says offline), the app comes to the foreground or the user logs out, so sync runs within 2 s of being back online ([journeys J12](../product/journeys.md)). A wait the server caused (`Retry-After`, `429`, `5xx`) is never cut short.
 
@@ -293,6 +293,8 @@ When the last request got no answer (network error or timeout), the wait ends ea
 | update + update | one merged update |
 
 Once an event has been sent, it is never changed, because the server may already have applied it.
+
+**Everything else is sent once.** Only sync tries again by itself. Any other request goes when a screen opens, the app comes back or the user asks, and a failure waits for the next of those; a `401` adds one token refresh and one more try. PostHog and Sentry retry to their own servers with their libraries' limits.
 
 **Poison events.** After 5 consecutive `5xx` failures of the same batch, the client splits it in half (keeping per-entity order) until it finds the failing event, marks it `stuck`, reports `sync_stuck` to Sentry with codes only, and carries on with other entities. Later events for the stuck entity wait behind it (**Proposed**). Stuck events are tried again once each time the outbox opens, at app launch or sign-in (`recover()`).
 
