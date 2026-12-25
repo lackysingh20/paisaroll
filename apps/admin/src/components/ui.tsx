@@ -33,8 +33,25 @@ export function errorMessage(error: unknown): string {
 /** An expired IAP session: asking again can't work, but a reload takes them to sign-in. */
 const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
+/** Where the keyboard goes when an error is taken away: the line, dialog or area it was in. */
+function placeOf(button: HTMLElement) {
+  const area = button.closest<HTMLElement>('details, dialog, [tabindex="-1"]');
+  return area?.matches('details, dialog') ? area.querySelector<HTMLElement>('summary, h2') : area;
+}
+
+/**
+ * An error, with "Try again" where asking again can work. That button goes away once pressed, so
+ * the area it was in takes the focus; otherwise it falls back to the top of the page.
+ */
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const requestId = error instanceof ApiError ? error.requestId : undefined;
+  const place = useRef<HTMLElement | null>(null);
+  useEffect(
+    () => () => {
+      if (focusLost()) place.current?.focus({ preventScroll: true });
+    },
+    [],
+  );
   return (
     <div className="error" role="alert">
       <p>{errorMessage(error)}</p>
@@ -42,7 +59,11 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
       {onRetry ? (
         <button
           type="button"
-          onClick={isSignedOut(error) ? () => window.location.reload() : onRetry}
+          onClick={(e) => {
+            place.current = placeOf(e.currentTarget);
+            if (isSignedOut(error)) window.location.reload();
+            else onRetry();
+          }}
         >
           Try again
         </button>
@@ -126,7 +147,9 @@ export function Dialog({
     <dialog ref={ref} aria-labelledby={open ? titleId : undefined} onClose={onClose}>
       {open ? (
         <>
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId} tabIndex={-1}>
+            {title}
+          </h2>
           {children}
         </>
       ) : null}

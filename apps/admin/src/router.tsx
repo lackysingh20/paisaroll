@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { ApiError, type StaffRole } from './api/client';
 import { can, meQuery, useMe } from './auth';
-import { ErrorView } from './components/ui';
+import { ErrorView, Loading } from './components/ui';
 import { AuditLog, IST_DAY, type AuditSearch } from './screens/AuditLog';
 import { ConfigScreen } from './screens/Config';
 import { ContentScreen } from './screens/Content';
@@ -97,6 +97,11 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     await context.queryClient.ensureQueryData(meQuery);
   },
   component: Layout,
+  pendingComponent: () => (
+    <main id="main">
+      <Loading />
+    </main>
+  ),
   errorComponent: SignInError,
   notFoundComponent: () => <p className="state">Page not found.</p>,
 });
