@@ -23,6 +23,7 @@ import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { stableId } from '../../core/stable-id';
 import {
   assessmentErrors,
   knownSalary,
@@ -282,14 +283,35 @@ export async function listDeposits(deps: AppDeps, userId: string, goalId: string
 
 // ---- writes ----
 
-/** POST /goals (PRD §7.4, §7.6 rules 1–2). The first goal of any kind earns +25 once. */
+/**
+ * POST /goals (PRD §7.4, §7.6 rules 1–2). The first goal of any kind earns +25 once. The same
+ * `Idempotency-Key` returns the goal it made (api.md rule 8), as it is now if it changed since.
+ */
 export async function createGoal(
   deps: AppDeps,
   userId: string,
+  key: string | undefined,
   body: z.infer<typeof CreateGoalRequest>,
 ) {
   return deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
+    const id = key && stableId(`goal:${userId}:${key}`);
+    if (id) {
+      const [prior] = await tx.select().from(goals).where(eq(goals.id, id)).limit(1);
+      if (prior) {
+        const changed = prior.updatedAt.getTime() !== prior.createdAt.getTime();
+        const same =
+          prior.kind === body.kind &&
+          (changed ||
+            body.kind === 'emergency' ||
+            (prior.tile === body.tile &&
+              prior.name === body.name &&
+              prior.targetPaise === body.targetPaise &&
+              prior.targetDate === body.targetDate));
+        if (!same) throw coinErrors.idempotencyKeyReused();
+        return goalBody(tx, deps, userId, prior);
+      }
+    }
     const now = await nextStamp(tx, goals, userId, deps.clock.now());
     let values: typeof goals.$inferInsert;
     if (body.kind === 'emergency') {
@@ -331,7 +353,10 @@ export async function createGoal(
         updatedAt: now,
       };
     }
-    const [row] = await tx.insert(goals).values(values).returning();
+    const [row] = await tx
+      .insert(goals)
+      .values({ ...values, id })
+      .returning();
     await award(tx, deps, userId, {
       reason: 'first_goal',
       on: istToday(deps.clock),

@@ -513,6 +513,16 @@ const CASES: Record<string, { code: string; call: () => Promise<Res> }> = {
       return deposit(u, await goalOf(u), 10, '2026-12-06', 'withdrawal');
     },
   },
+  'createBill 409': {
+    code: 'idempotency_key_reused',
+    call: async () => {
+      const u = await tracked();
+      const bill = { name: 'Rent', amountPaise: 1_200_000, dueDay: 5 };
+      const key = { 'idempotency-key': uuid() };
+      await u.as('POST', '/bills', bill, key);
+      return u.as('POST', '/bills', { ...bill, dueDay: 6 }, key);
+    },
+  },
   'updateBill 404': {
     code: 'not_found',
     call: async () => (await tracked()).as('PATCH', `/bills/${NOBODY}`, { name: 'Rent' }),

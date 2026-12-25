@@ -2,11 +2,11 @@ import type { Bill as BillSchema, BillInput, MarkBillPaidRequest } from '@paisar
 import { schema } from '@paisaroll/db';
 import { addDays, entryDateStatus, type LocalDate } from '@paisaroll/engine';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
-import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import type { DbOrTx, Tx } from '../../core/db';
 import type { AppDeps } from '../../core/deps';
 import { errors } from '../../core/errors';
+import { stableId } from '../../core/stable-id';
 import { coinErrors } from '../coins';
 import { applyLateEntries } from '../cycle-close/late';
 import { clearNoSpendMarks, insertBillEntry, toEntryBody, type EntryRow } from '../entries';
@@ -107,14 +107,35 @@ export async function listBills(deps: AppDeps, userId: string) {
   return { bills: list };
 }
 
-/** POST /bills (PRD §6.17). */
-export async function createBill(deps: AppDeps, userId: string, body: BillFields) {
-  const now = deps.clock.now();
-  const [row] = await deps.db
-    .insert(bills)
-    .values({ userId, ...body, createdAt: now, updatedAt: now })
-    .returning();
-  return billBody(row!, [], istToday(deps.clock));
+/**
+ * POST /bills (PRD §6.17). The same `Idempotency-Key` returns the bill it made (api.md rule 8), as
+ * it is now if it was edited since.
+ */
+export async function createBill(
+  deps: AppDeps,
+  userId: string,
+  key: string | undefined,
+  body: BillFields,
+) {
+  return deps.db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const id = key && stableId(`bill:${userId}:${key}`);
+    if (id) {
+      const [prior] = await tx.select().from(bills).where(eq(bills.id, id)).limit(1);
+      if (prior) {
+        const edited = prior.updatedAt.getTime() !== prior.createdAt.getTime();
+        const same = (Object.keys(body) as (keyof BillFields)[]).every((k) => prior[k] === body[k]);
+        if (!edited && !same) throw coinErrors.idempotencyKeyReused();
+        return bodyOf(tx, deps, prior);
+      }
+    }
+    const now = deps.clock.now();
+    const [row] = await tx
+      .insert(bills)
+      .values({ id, userId, ...body, createdAt: now, updatedAt: now })
+      .returning();
+    return billBody(row!, [], istToday(deps.clock));
+  });
 }
 
 /** PATCH /bills/{id}. Only the fields sent change: the contract's `BillUpdate` has no defaults. */
@@ -145,18 +166,6 @@ export async function deleteBill(deps: AppDeps, userId: string, id: string) {
     const now = deps.clock.now();
     await tx.update(bills).set({ deletedAt: now, updatedAt: now }).where(eq(bills.id, id));
   });
-}
-
-/**
- * One entry id per Idempotency-Key, so a retry finds the first result (api.md rule 8) without a key
- * store: a UUID version 8 (RFC 9562) from a hash of the user and the key.
- */
-function entryIdFor(userId: string, key: string): string {
-  const b = createHash('sha256').update(`bill-paid:${userId}:${key}`).digest();
-  b[6] = (b[6]! & 0x0f) | 0x80;
-  b[8] = (b[8]! & 0x3f) | 0x80;
-  const x = b.subarray(0, 16).toString('hex');
-  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
 function sameRequest(prior: EntryRow, billId: string, body: z.infer<typeof MarkBillPaidRequest>) {
@@ -202,7 +211,7 @@ export async function markBillPaid(
   return deps.db.transaction(async (tx) => {
     await lockUser(tx, userId);
     const bill = await ownBill(tx, userId, id);
-    const entryId = entryIdFor(userId, key);
+    const entryId = stableId(`bill-paid:${userId}:${key}`);
     const [prior] = await tx
       .select()
       .from(entries)
