@@ -206,6 +206,8 @@ PARSER_TEXT_FUZZ_CASES=80 uv run pytest tests/test_text_layer_fuzz.py
 
 The three PROPOSED limits wait on the owner (open questions Q10). Each limit has a test in `tests/test_hardening.py`. The upload and page limits are inclusive. A Flate bomb that would inflate past the memory cap stops in under 5 s. A parse over the time limit is killed and leaves no process. Each is read once at start-up; `tests/test_config.py` checks the defaults and every override. The api stops waiting after 30 s (`PARSE_TIMEOUT_MS` in `apps/api/src/modules/statements/parser.ts`), so a `PARSER_TIMEOUT_SECONDS` above about 25 needs that raised too.
 
+**One page in memory at a time (2026-12-25).** Each page is released once its words are read, so memory no longer grows with the pages: the largest statement in the table below peaks at 66 MB, where that table says 541 MB, with the same output. `tests/test_memory.py` holds it.
+
 **Sizing suggestion for WS4 (PROPOSED).** Each in-flight parse is one extra process of up to `PARSER_MAX_MEMORY_BYTES`. Set Cloud Run concurrency to 2 with 2 GiB memory, or lower the cap. A 6-month statement takes about 0.6 s, including process start-up.
 
 **Measured at the page limit (2026-12-25).** Synthetic six-month statements through the real parse process, one run a size on a cloud machine (`uv run python -m tests.perf.timing`):
